@@ -2,6 +2,8 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Self-hosted CI cutover, 2026-12-02 — AB#416 **Active**: Verify, Studio and the scheduled dependency audit target `photosite-pr-isolated` in the cutover PR. Azure probe [#1687](https://dev.azure.com/ilkkarytkonen/photosite-starter/_build/results?buildId=1687) passed on the Ubuntu 24.04 WSL agent. It verified the service identity, isolation of synthetic file and socket data, read-only DNS and a writable private workspace. Project queue 20 stays restricted. Browser dependencies, final pipeline authorization and full PR validation are the remaining gates.
+
 Reference staging dataset, 2026-11-28 — Vercel Preview and its Sanity webhook
 select `preview`. It holds 477 published sample documents, six demo images, and
 one synthetic client delivery draft for Studio exercises. The sample includes
