@@ -1,0 +1,59 @@
+trigger: none
+pr: none
+
+parameters:
+  - name: expectedAgent
+    type: string
+    default: ''
+  - name: expectedUser
+    type: string
+    default: ''
+  - name: canaryDirectory
+    type: string
+    default: ''
+
+pool:
+  name: photosite-pr-isolated
+
+jobs:
+  - job: VerifyIsolation
+    displayName: Verify the WSL service boundary
+    timeoutInMinutes: 5
+    steps:
+      - checkout: none
+      - bash: |
+          set -euo pipefail
+          test "${AGENT_NAME:?}" = "${EXPECTED_AGENT:?}"
+          test "$(id -un)" = "${EXPECTED_USER:?}"
+          test "$(id -Gn)" = "$EXPECTED_USER"
+          grep -Eq '^NoNewPrivs:[[:space:]]+1$' /proc/self/status
+          echo 'Agent identity and no-new-privileges check passed'
+
+          [[ ${CANARY_DIRECTORY:?} == /home/*/.photosite-ci-probe.* ]]
+          test ! -r "$CANARY_DIRECTORY/marker"
+          test ! -e "$CANARY_DIRECTORY/test.sock"
+          test ! -x /home
+          test ! -x /run/WSL
+          test ! -e /mnt/c
+          test ! -e /mnt/wslg
+          test ! -x /init
+          test ! -r /run/docker.sock
+          test ! -r /run/containerd/containerd.sock
+          echo 'Synthetic file, socket and WSL boundary checks passed'
+
+          test -r /mnt/wsl/resolv.conf
+          test ! -w /mnt/wsl/resolv.conf
+          getent ahostsv4 dev.azure.com >/dev/null
+          echo 'Read-only DNS configuration and name resolution passed'
+
+          probe=$(mktemp "${AGENT_TEMPDIRECTORY:?}/photosite-probe.XXXXXXXX")
+          trap 'rm -f -- "$probe"' EXIT
+          printf 'synthetic job data\n' > "$probe"
+          test "$(cat "$probe")" = 'synthetic job data'
+          test -z "${SYSTEM_ACCESSTOKEN+x}"
+          echo 'Workspace control and credential environment checks passed'
+        displayName: Verify identity, local boundaries, DNS and workspace
+        env:
+          EXPECTED_AGENT: ${{ parameters.expectedAgent }}
+          EXPECTED_USER: ${{ parameters.expectedUser }}
+          CANARY_DIRECTORY: ${{ parameters.canaryDirectory }}

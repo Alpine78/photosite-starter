@@ -304,10 +304,13 @@ authoritative for the exact clicks. What this project needs from it:
     `PREVIEW_DEPLOYMENT_ENABLED=false` first; the YAML must be able to resolve the
     protected resource before any branch containing its reference is merged. Add and
     verify every other value — including `PREVIEW_STABLE_ALIAS` (step 6), which the deploy
-    stage now treats as required — then change the flag to `true`. Do not grant open
+    stage now treats as required. Keep the flag `false` through the rehearsal
+    and live checks read-back for a new group. Do not grant open
     access to all pipelines. Before changing checks on an existing group, confirm
     which pipelines can use it and that their deployment stages all originate from
-    protected `main`. On the group's **Approvals and checks** tab, configure both:
+    protected `main`. Complete the dummy-group rehearsal below and record both
+    outcomes before adding or changing either live check. Then configure both in
+    the deployment group's **Approvals and checks** tab:
 
     - **Branch control (AB#417):** allow only `refs/heads/main`, require branch
       protection and configure the check to fail if protection status is unknown.
@@ -321,20 +324,34 @@ authoritative for the exact clicks. What this project needs from it:
     Read back the group's pipeline authorization and both enabled checks. Record
     the allowed ref, protection requirement and unknown-status policy with a dated,
     redacted screenshot or a filtered configuration response. Verify branch protection
-    in the Git provider. Before rollout, authorize a test pipeline to use a separate
-    group with dummy values and identical checks. Give its test stage no branch
-    condition and no access to deployment secrets. Confirm that Azure admits protected
-    `main` and that a PR or other non-`main` ref is refused by **Branch control**.
-    A skipped stage or a resource authorization error does not verify the rule.
+    in the Git provider. After merging
+    [the probe YAML](../test-support/preview-branch-control.yml) to protected `main`,
+    create a separate Azure pipeline from that existing YAML in this GitHub
+    repository. Create a `photosite-preview-branch-control-probe` variable
+    group with one Azure secret-marked variable `BRANCH_CONTROL_PROBE`, whose value
+    is the synthetic string `synthetic-preview-check`. Authorize only the probe
+    pipeline for that group and configure both checks to match the intended live
+    settings. The probe uses a hosted job that skips checkout and reads only the
+    dummy value. Run it manually from protected `main` and a trusted branch that
+    contains the same YAML. These runs exercise two branch refs. Verify
+    **Branch control** explicitly admitted and refused the respective runs in
+    Azure's checks view. A skipped stage or a resource authorization error does
+    not verify the rule.
 
     If Azure reports GitHub protection as unknown on `main`, stop the rollout and
     verify how the repository protection is configured. Repeat the test before
-    applying the check to the real group. Once it passes, confirm the next approved
-    `main` Preview run with `PREVIEW_DEPLOYMENT_ENABLED=true` accepts both checks.
+    applying the check to the real group. Once the probe passes and the live
+    settings are verified, enable Preview for a new group. Confirm the next
+    approved `main` Preview run with `PREVIEW_DEPLOYMENT_ENABLED=true` accepts both checks.
 
-    Reference project status (2026-11-18): GitHub reports `main` protected.
-    The Azure checks read-back returned HTTP 403, so the live group configuration
-    and Azure's evaluation of GitHub branch protection are pending verification.
+    Reference project status (2026-11-23): GitHub reports `main` protected and
+    Azure's pipeline-permissions read-back lists only deployment pipeline
+    definition `1` authorized for the Preview group. The checks read-back was
+    inconclusive: the 2026-11-23 request to
+    `_apis/pipelines/checks/configurations` for variable group `1` returned an
+    empty list after a prior HTTP 403. Verify the actual list in **Approvals and
+    checks** before changing it and record both probe results before applying the
+    rule to the deployment group.
 
 11. **On Pro, keep Observability Plus disabled** and limit Owner, Member, and Developer
     seats to the people who need Runtime Logs; everyone else gets Pro Viewer. Both are
@@ -467,6 +484,24 @@ Every content schema and adapter is now present, and AB#135 wires the public rou
 seams to dispatch on this setting. The reference Preview uses `sanity` with its seeded
 Preview dataset; `mock` remains an explicit non-Production choice for local development,
 CI, and isolated fixture previews.
+
+### Reference staging dataset
+
+Set Vercel Preview to `SANITY_DATASET=preview` and
+`SANITY_DATASET_VISIBILITY=public`. The existing Sanity `preview` dataset holds
+demo content for the home page, article listings and detail pages, services, and
+galleries. The Sanity API and CDN can expose this dataset's published content and
+uploaded files. Use demo photos and synthetic records for staging.
+
+Run the [sample seeder](sanity-seeding.md#running-it) only when bootstrapping the
+sample set. A repeat run replaces the matching fixture documents, including
+editorial changes to them. Both Sanity datasets share the project's document
+quota. The seeder adds 474 content documents and six demo images. The
+reference dataset also includes three Finnish versions of the demo services.
+
+Azure Pipelines builds and verifies the protected Preview release from `main`.
+The Preview Sanity webhook listens to `preview` and targets the stable Preview
+integration alias. For staging authoring, use a separate [Studio session](sanity-setup.md#staging-authoring).
 
 ### Sensitive variables and the prebuilt build
 
@@ -1387,7 +1422,8 @@ report, and cancellation. Missing JUnit warnings remain a separate existing
 reporting behavior; this does not alter their task or the quality gates.
 
 **DependencyAudit** runs daily at 06:00 UTC on `main`, even without a source
-change, in the `Default` self-hosted pool. It audits the committed production
+change. AB#416 moves it from `Default` to the `photosite-pr-isolated`
+self-hosted pool. It audits the committed production
 and development dependency tree without installing packages. Scheduled runs
 skip Verify and DeployPreview, so the audit does not spend Microsoft-hosted
 minutes or deploy a release candidate. The [dependency response process](dependency-security.md)
@@ -1514,8 +1550,10 @@ Azure's normal cancellation process.
 
 ### The Verify stage runs on a self-hosted agent
 
-`Verify` runs in the organization's `Default` pool, a self-hosted agent, not a
-Microsoft-hosted `vmImage`. The free Microsoft-hosted tier for a private Azure DevOps
+`Verify`, the Studio job and the scheduled dependency audit target the
+`photosite-pr-isolated` self-hosted pool in the AB#416 cutover source. The reference
+deployment continues to use `Default` until that source is merged and the cutover
+is verified. The free Microsoft-hosted tier for a private Azure DevOps
 project is one parallel job capped at 1,800 minutes/month; this pipeline's own journey
 suite exhausted that quota (2026-09-16), and an additional Microsoft-hosted parallel job
 is a recurring $40/month while an additional self-hosted one is $15/month — the
@@ -1531,7 +1569,9 @@ jobs must remain off the PR runner.
 #### Isolate the self-hosted agent before admitting PR code (AB#416)
 
 The reference runner still uses the operator account (service settings checked
-2026-11-18). The target is a separate unprivileged Linux service account, with its
+2026-11-23). The project has a queue for the `photosite-pr-isolated` organization
+pool. It was created without automatic pipeline authorization. The pool still
+needs an agent. The target is a separate unprivileged Linux service account, with its
 own agent installation, home, workspace and caches. This is account and service
 isolation on a shared host. Use a separate host or VM if that boundary cannot be
 enforced on the current machine.
@@ -1540,13 +1580,22 @@ enforced on the current machine.
    audit. Restrict the pool to this pipeline. Under the service account, deny
    access to operator homes, credentials, sockets and release tools and deny
    writes to the operator checkout. Exclude elevated groups, sudo, host mounts
-   and any host interop that would expose another account. Keep the runner's
-   credentials and writable files separate from release work.
-2. Verify the boundaries from the running service context with synthetic marker
-   files and sockets, plus a readable workspace control. Record the service
+   and any host interop that would expose another account. The reference WSL host
+   has Windows drives mounted and the WSL executable interop handler enabled.
+   Include both in the job-level isolation proof. Keep the runner's
+   credentials, workspace, tool and npm caches, and writable files separate
+   from release work.
+2. Verify the boundaries in an Azure job run by the service with synthetic
+   marker files and sockets, plus a readable workspace control. Record the service
    account, effective groups, agent name and pass/fail results. Inspect names only
    when checking the effective environment and pipeline variables. Keep deployment
    credentials and artifacts used for releases off this pool.
+   The [WSL isolation probe](../test-support/wsl-agent-isolation.yml) is a
+   manually queued pipeline with source checkout disabled. Place a synthetic
+   file named `marker` and an inert Unix socket named `test.sock` under a private
+   `/home/<operator>/.photosite-ci-probe.*` directory. Run the probe with the exact
+   registered agent name, service user and canary directory. Authorize only the
+   probe definition for this run and revoke that access after recording the result.
 3. Until cutover, the shared-account runner can still execute PR code. To stop
    that exposure while preparing the new runner, disable dispatch to the old agent
    and let reviewed jobs finish or cancel the remaining jobs. At cutover, revoke
@@ -1554,14 +1603,18 @@ enforced on the current machine.
    Route all three jobs to the isolated pool in that PR and verify its required
    check before merging. Update open PRs that still reference the old pool and
    remove the old registration and service.
-4. Read back the new pool permission, agent list and running service identity.
-   Confirm the old pool no longer authorizes this pipeline, the old registration
-   is gone and the old service is no longer installed. Record the evidence on
-   AB#416 and update the current pool references in the
-   pipeline, deployment and dependency-security docs. Add a structure check
-   for pool selection and secret-bearing inputs as a review aid. The effective
-   controls are host permissions and Azure pool authorization. If cutover fails,
-   hold CI until the isolated runner is usable. Review whether earlier shared-account
+4. Read back the project queue name and its permitted pipeline, the agent list
+   and the running service identity. Confirm the queue name matches the
+   pipeline's `photosite-pr-isolated` pool reference. Verify open access is disabled on reachable
+   self-hosted queues and that this pipeline can use only the isolated queue for
+   self-hosted jobs. Verify project-scoped job authorization, the old agent's
+   retirement and the other projects' continued access if they share the old
+   pool. Record the evidence on AB#416 and update the deployment and
+   dependency-security docs. The structure test checks job pools and the
+   Preview credential references in source. Host permissions and Azure pool
+   authorization enforce the live boundary. An unavailable isolated agent
+   leaves Verify and Studio waiting and blocks the dependent Preview stage.
+   Restore the isolated agent to resume CI. Review whether earlier shared-account
    runs warrant credential rotation separately.
 
 **Quality-gate timing and concurrency (AB#378, 2026-10-20).** Baseline from PR runs
@@ -1666,7 +1719,7 @@ Registering the agent (owner-run, on the machine that will build):
    `CI_POOL_NAME` and `CI_AGENT_NAME` to the new pool and agent names and run interactively:
    ```bash
    ./config.sh --url https://dev.azure.com/ilkkarytkonen --auth pat \
-     --pool "$CI_POOL_NAME" --agentName "$CI_AGENT_NAME"
+     --pool "$CI_POOL_NAME" --agent "$CI_AGENT_NAME"
    ```
    Enter the PAT from step 1 when prompted; accept the default work folder.
 4. A host administrator runs these commands from the new agent's installation
