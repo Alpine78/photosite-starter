@@ -2,6 +2,7 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Keyword-gallery early authentication, 2026-11-23 — AB#418 **Active**: the page and continuation endpoint validate the cursor signature before the vocabulary or gallery source reads. The existing scope, visibility and boundary checks still apply to signed cursors. Route regression tests cover success, refusal and no-read signature failure. Per-client limits, malformed service slugs and other anonymous lookup controls remain open.
 Self-hosted CI cutover, 2026-12-02 — AB#416 **Active**: Verify, Studio and the scheduled dependency audit target `photosite-pr-isolated` in the cutover PR. Azure probe [#1687](https://dev.azure.com/ilkkarytkonen/photosite-starter/_build/results?buildId=1687) passed on the Ubuntu 24.04 WSL agent. It verified the service identity, isolation of synthetic file and socket data, read-only DNS and a writable private workspace. Project queue 20 stays restricted. Browser dependencies, final pipeline authorization and full PR validation are the remaining gates.
 
 Reference staging dataset, 2026-11-28 — Vercel Preview and its Sanity webhook
