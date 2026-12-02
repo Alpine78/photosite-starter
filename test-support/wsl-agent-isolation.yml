@@ -14,8 +14,6 @@ parameters:
 
 pool:
   name: photosite-pr-isolated
-  demands:
-    - Agent.Name -equals ${{ parameters.expectedAgent }}
 
 jobs:
   - job: VerifyIsolation
