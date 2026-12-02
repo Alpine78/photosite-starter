@@ -1555,6 +1555,12 @@ enforced on the current machine.
    account, effective groups, agent name and pass/fail results. Inspect names only
    when checking the effective environment and pipeline variables. Keep deployment
    credentials and artifacts used for releases off this pool.
+   The [WSL isolation probe](../test-support/wsl-agent-isolation.yml) is a
+   manually queued pipeline with source checkout disabled. Place a synthetic
+   file named `marker` and an inert Unix socket named `test.sock` under a private
+   `/home/<operator>/.photosite-ci-probe.*` directory. Run the probe with the exact
+   registered agent name, service user and canary directory. Authorize only the
+   probe definition for this run and revoke that access after recording the result.
 3. Until cutover, the shared-account runner can still execute PR code. To stop
    that exposure while preparing the new runner, disable dispatch to the old agent
    and let reviewed jobs finish or cancel the remaining jobs. At cutover, revoke
@@ -1678,7 +1684,7 @@ Registering the agent (owner-run, on the machine that will build):
    `CI_POOL_NAME` and `CI_AGENT_NAME` to the new pool and agent names and run interactively:
    ```bash
    ./config.sh --url https://dev.azure.com/ilkkarytkonen --auth pat \
-     --pool "$CI_POOL_NAME" --agentName "$CI_AGENT_NAME"
+     --pool "$CI_POOL_NAME" --agent "$CI_AGENT_NAME"
    ```
    Enter the PAT from step 1 when prompted; accept the default work folder.
 4. A host administrator runs these commands from the new agent's installation
