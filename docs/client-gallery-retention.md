@@ -71,6 +71,10 @@ See [proof data flow](proof-selection-data-flow.md).
   shared image/ZIP retention and native scheduled unshared deletion. Temporary
   resources were removed; actual human Editor/Studio, remaining race/transport
   contract and original Production activation gates are still open.
+- **AB#411 — Active:** the [hosted Administrator rehearsal](audits/client-gallery-studio-administrator-2026-12-04.md)
+  verified the six-month creation default, publication with cleanup enrollment,
+  and proof deletion during replacement. The separate Editor permission check
+  and scheduled cleanup activation remain open.
 - **AB#409 — Closed (PR #628):** separately invoked bounded synthetic fault tool.
 - **AB#410 — Active (evidence PR pending):** [actual provider fault evidence](audits/client-gallery-cleanup-fault-rehearsal-2026-10-28.md)
   covers nine revision/reference/duplicate/injected-response cases. Independent
