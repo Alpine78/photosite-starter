@@ -3,8 +3,17 @@ import { Schema } from "@sanity/schema";
 import { defineSchemaTypes } from "../sanity/schemas";
 import { withEditorialPreview } from "./editorial-preview";
 import { localizedSchema } from "./localized-schema";
+import { studioInterfaceText } from "./interface-locales";
 
 describe("compiled Studio presentation projection", () => {
+  it.each(["clientDeliveryGallery", "clientProofGallery", "legacyDeliveryGallery"])("shows the %s deadline with a time zone control in both Studio languages", (name) => {
+    const schema = Schema.compile({ name: "editorial", types: defineSchemaTypes({ datasetVisibility: "public", storyRootPaths: ["/stories"] }) });
+    for (const [locale, title] of [["fi-FI", "Gallerian määräaika"], ["en-US", "Gallery deadline"]]) {
+      const field = localizedSchema(schema, locale).get(name)?.fields?.find(field => field.name === "expiryInstant");
+      expect(field?.type.options?.allowTimeZoneSwitch).toBe(true);
+      expect(studioInterfaceText(field?.type.title, locale)).toBe(title);
+    }
+  });
   it("preserves other SDK/plugin preview functions and their view options", () => {
     const schema = Schema.compile({ name: "plugin", types: [{
       name: "pluginDocument", type: "document", fields: [{ name: "title", type: "string" }],

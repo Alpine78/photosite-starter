@@ -2,6 +2,11 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Studio gallery deadline display, 2026-12-05 — the delivery, proof and read-only
+legacy deadline fields show the active time zone in both Studio languages. The
+delivery publication review shows the stored UTC time. This addresses the mismatch
+observed during the [Administrator rehearsal](audits/client-gallery-studio-administrator-2026-12-04.md).
+
 Hosted Studio Administrator rehearsal, 2026-12-04 — AB#411 **Active**: the owner
 published a synthetic delivery and proof in Finnish and a replacement delivery in
 English using the existing Administrator account. Fresh Sanity and FI/EN customer

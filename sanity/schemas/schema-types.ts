@@ -83,6 +83,7 @@ export type SchemaFieldOptions = {
   /** Closed set of accepted values, rendered as radios or a dropdown. */
   readonly list?: readonly SchemaListOption[];
   readonly layout?: "radio" | "dropdown";
+  readonly allowTimeZoneSwitch?: boolean;
   /**
    * Crop-and-hotspot editing. Always `false` here: this project never crops a
    * photograph, so an editor must not be offered a control that does.
