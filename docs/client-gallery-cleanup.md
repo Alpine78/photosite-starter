@@ -195,6 +195,27 @@ outside this deletion. Page expiry still takes effect independently of cleanup.
 
 ## Separately authorized activation evidence
 
+### Production readiness checkpoint, 2026-12-05
+
+The hosted Administrator rehearsal verified that Studio stored cleanup enrollment
+on publication. AB#408 exercised the scheduler and unshared image and ZIP removal
+in isolation. AB#410 verified the provider fault cases. See the
+[Studio evidence](audits/client-gallery-studio-administrator-2026-12-04.md) and
+[provider fault results](audits/client-gallery-cleanup-fault-rehearsal-2026-10-28.md).
+
+The reference Vercel project's Production environment listing contained the
+legacy delivery adapter setting. The new delivery adapter, cleanup activation,
+dedicated cleanup token and cron secret were unset. The route declares a
+200-second allowance. The serving candidate's allowance and actual dataset
+capacity need separate evidence before activation.
+
+The first production-data step is the read-only probe below, with the dedicated
+server token accepted in ADR-0040 and known synthetic canaries covering published,
+draft, release and dotted private records. The probe requires the actual canary
+IDs and explicit authorization for the production read. Review the export
+measurements against the worker's limits, then verify actual token grants and
+complete the remaining publication and withdrawal cases in an isolated rehearsal.
+
 ### Read-only capacity and known-canary probe (AB#399)
 
 This is the first evidence step, not an activation check or a write rehearsal.

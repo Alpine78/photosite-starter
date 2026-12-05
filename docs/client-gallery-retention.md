@@ -12,7 +12,8 @@ related AB#29, AB#145 and AB#130.
 Studio: paused, `availabilityMode: until`, and an editable UTC `expiryInstant` six
 calendar months from creation. The day clamps to the last day of the target month:
 31 August 2026 becomes 28 February 2027. Hours, minutes, seconds and milliseconds
-remain the same in UTC. The Studio displays local time, which can differ across DST.
+remain the same in UTC. Studio exposes the field time zone for editing. The
+delivery publication review shows the resulting UTC timestamp.
 
 The editor's browser clock supplies this suggestion. Check the actual deadline
 before publication, especially for an old draft or a device with an incorrect clock.
