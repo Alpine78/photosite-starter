@@ -63,9 +63,9 @@ A complete capture manifest, owner inventory, controlled provider restore and
 post-promotion rollback/handoff remain separate gates in
 [the rollback record](rollback-exercise-record.md).
 
-`tar@7.5.22` is explicitly declared as a development dependency because correct
-streaming TAR/PAX/gzip parsing is required for multi-gigabyte nested archives. It was
-already present transitively at this exact version; no application imports it.
+`tar@7.5.24` is explicitly declared as a development dependency because correct
+streaming TAR/PAX/gzip parsing is required for multi-gigabyte nested archives. It is
+also present transitively through Vercel CLI at this exact version; no application imports it.
 Only `Parser` is used, never `Unpack` or extraction. Asset member naming is checked
 against the pinned `@sanity/export` `AssetHandler.generateFilename` implementation.
 See [the real local exercise](audits/ab267-cms-recovery-rehearsal-2026-10-13.md).

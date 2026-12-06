@@ -64,6 +64,15 @@ MIT, 3 Apache-2.0 and one BlueOak-1.0.0 (`@isaacs/nonrecursive-glob-match`, perm
 `vercel build` passed. None reaches the browser bundle or a clone's shipped output. See
 [dependency security](dependency-security.md#2026-11-03-vercel-cli-and-tooling-advisories-ab160).
 
+**Amended 2026-12-05 (AB#160):** Vercel CLI 65.17.0 adds no package family. The Studio's
+`@sanity/cli` 8.39.1, within the `sanity` 6.18.0 range, adds 56 development-only package
+names under MIT, Apache-2.0 and BSD-3-Clause (`@sinonjs/commons`, `@sinonjs/fake-timers`),
+all permissive. They include AWS SDK clients through `@sanity/runtime-cli` and
+platform-specific optional `oxc-parser` bindings. None declares an install script. None enters the Studio's
+JavaScript bundle (checked by search), the site or a clone's shipped output. The Studio's
+notices file lists them because it covers every installed package by design. See
+[dependency security](dependency-security.md#2026-12-05-in-range-refresh-after-the-zod-exception-expired-ab160).
+
 ## Distribution model assumed by this audit
 
 The project is distributed **as source**: a photographer clones the repository and runs
@@ -171,7 +180,7 @@ SVGs contain diagram geometry and an embedded font subset, not D2. MPL-2.0 is fi
 copyleft over D2's own source files, which this project neither modifies nor
 redistributes.
 
-`tar@7.5.22` (BlueOak-1.0.0, Isaac Z. Schlueter) is explicitly declared for
+`tar@7.5.24` (BlueOak-1.0.0, Isaac Z. Schlueter; 7.5.22 until 2026-12-05) is explicitly declared for
 AB#267's owner-run offline recovery parser. The same pinned package was already
 present transitively through the Vercel CLI; installed packages/versions are
 unchanged. It handles streaming TAR/PAX/gzip without filesystem extraction.

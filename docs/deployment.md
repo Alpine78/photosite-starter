@@ -1251,7 +1251,7 @@ vercel alias set <previous-good-deployment-url> <PREVIEW_STABLE_ALIAS>
 The CLI takes the credential from the `VERCEL_TOKEN` environment variable (or the owner's
 own `vercel login`), never from a `--token` argument, which would reach the process listing
 and shell history. The installed CLI's own credential lookup reads `VERCEL_TOKEN` from the
-environment when no `--token` flag is given (checked against the lockfile's `vercel` 65.10.0, AB#421).
+environment when no `--token` flag is given (checked against the lockfile's `vercel` 65.10.0, AB#421, and again against 65.17.0, AB#160).
 
 As with any rollback, an older deployment is only a safe target if its captured
 environment values are still valid — a rotated secret needs a fresh deployment, not an
