@@ -11,6 +11,14 @@ and unmerged. No code changed. The owner's temporary acceptance expires at the
 2026-12-19 review: renew it or choose a local fix. See
 [ADR-0007](adr/0007-proxy-request-path-boundary.md#local-and-upstream-recheck-on-nextjs-1646-and-1650--2026-12-05-ab370).
 
+Dependency audit refresh, 2026-12-05 — AB#160 **Active**: the scheduled audit has
+failed daily since run 1654 on 2026-11-17. The `zod` acceptance expired on 2026-11-19,
+and new `tar`, `minimatch`, `glob` and `ws` advisories have appeared. Vercel CLI moves to 65.17.0 and Studio's
+`@sanity/cli` to 8.39.1, with same-line overrides and updates within the current ranges.
+`zod` (fixed only in Vercel CLI 68) and `tar` 7 (in the CMS recovery reader, Vercel CLI
+and Studio's unused `skills` command) remain. They need an owner decision or a separate
+migration. See [dependency security](dependency-security.md#2026-12-05-in-range-refresh-after-the-zod-exception-expired-ab160).
+
 Studio gallery deadline display, 2026-12-05 — the delivery, proof and read-only
 legacy deadline fields show the active time zone in both Studio languages. The
 delivery publication review shows the stored UTC time. This addresses the mismatch
