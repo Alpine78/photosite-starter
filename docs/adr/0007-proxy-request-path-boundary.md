@@ -604,6 +604,37 @@ The repository is still on Next.js 16.4.4; the update is on AB#160's branch.
 run the scriptless probes on a production build of whichever release is then `latest`, and
 check whether #98583 has merged and shipped. AB#132 stays Active.
 
+## Local and upstream recheck on Next.js 16.4.6 and 16.5.0 — 2026-12-05 (AB#370)
+
+This is the pre-deadline check the 2026-11-07 decision asks for. Both runs used the
+repository's own known-failure probes (`e2e/gallery-continuation.spec.ts`,
+"initial 404 HTML without JavaScript (AB#132)") on a production harness build of main
+`c525f2d`, in desktop Chromium and mobile WebKit, with JavaScript disabled:
+
+- **Next.js 16.4.6** (the repository's pin): all four observations, an unknown story
+  address and an existing gallery with a refused cursor in each browser, answer HTTP 404
+  with the `__next_error__` document, zero `h1` and zero return links. The response carries
+  the `NEXT_HTTP_ERROR_FALLBACK;404` digest. All four are recorded as expected failures.
+- **Next.js 16.5.0** (npm `latest`, published 2026-12-02), installed only for this run
+  and not committed: the same four observations, unchanged.
+
+JavaScript-enabled 404 rendering was not re-observed in this run; the existing journeys
+cover it in CI.
+
+Upstream on 2026-12-05: issues #62228, #99287 and #99793 and candidate fixes #98455 and
+#98583 are all open and unmerged. The 16.5.0 release notes list no change to
+`notFound()` rendering; their only not-found entry, #100592, concerns navigation from
+`global-not-found`. Third-party reports on #99287 say the empty shell still reproduces on
+16.4.6. A tester on #98583 reported on 2026-11-07 that the PR fixes `notFound()` from
+pages against `16.5.0-canary.10`. That report has not been reproduced here, and the PR
+has not shipped.
+
+**The defect still reproduces on the current and latest releases, and no supported remedy
+has shipped.** No code changed. The 2026-10-19 acceptance expires at its 2026-12-19
+review. Before then, the owner either renews it with a new date or chooses a bounded local
+fix. The only verified local fix is still the Proxy content lookup the owner declined on
+2026-09-11. AB#132 and AB#370 stay Active.
+
 ## 2026-10-18 maintenance matcher amendment (AB#341)
 
 This scoped amendment implements [ADR-0031's accepted maintenance policy](0031-identity-migration-operational-plan.md#4-rehearsal-and-production-sequence).

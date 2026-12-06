@@ -2,6 +2,15 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Scriptless 404 pre-deadline recheck, 2026-12-05 — AB#132 and AB#370 **Active**: the
+known-failure probes ran on production harness builds with Next.js 16.4.6 and 16.5.0
+(npm `latest`). In both, an unknown story address and a refused gallery cursor answer
+HTTP 404 with the empty `__next_error__` document, zero `h1` and zero return links, in
+desktop Chromium and mobile WebKit. The upstream issues and both candidate fixes are open
+and unmerged. No code changed. The owner's temporary acceptance expires at the
+2026-12-19 review: renew it or choose a local fix. See
+[ADR-0007](adr/0007-proxy-request-path-boundary.md#local-and-upstream-recheck-on-nextjs-1646-and-1650--2026-12-05-ab370).
+
 Studio gallery deadline display, 2026-12-05 — the delivery, proof and read-only
 legacy deadline fields show the active time zone in both Studio languages. The
 delivery publication review shows the stored UTC time. This addresses the mismatch

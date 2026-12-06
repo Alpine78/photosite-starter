@@ -471,9 +471,9 @@ without a Vercel project still gets a green pipeline. See [deployment](docs/depl
   link, and browser history, with the grid and lightbox reading the same filtered ordered
   set (AB#115). Zoom animation and level tuning remain, as does one physical-device
   pinch/pan check that ADR-0001 records as an outstanding gap*
-- [ ] Scriptless 404 recovery (AB#132) — Next.js 16.4.2
-  still needs JavaScript to show the 404 heading and invalid-continuation return
-  link; the upstream fix is unreleased. The owner renewed the temporary residual-risk
+- [ ] Scriptless 404 recovery (AB#132): Next.js 16.4.6 and 16.5.0
+  still need JavaScript to show the 404 heading and invalid-continuation return
+  link (rechecked 2026-12-05); the upstream fix is unreleased. The owner renewed the temporary residual-risk
   acceptance on 2026-10-19 for review by 2026-12-19 (AB#370), recorded in
   [ADR-0007](docs/adr/0007-proxy-request-path-boundary.md#2026-10-19-owner-renewed-temporary-residual-risk-ab132);
   known-failure probes keep the unresolved behavior visible.
