@@ -140,6 +140,49 @@ changed during this check. This procedure is defined but has not been verified
 as completed. Until receipt is evidenced, AC1's delivery requirement, AC2's
 maintainer-visibility requirement and AC4's notification step remain open.
 
+### 2026-12-05 in-range refresh after the zod exception expired (AB#160)
+
+Every scheduled audit from run 1654 (2026-11-17) to run 1705 (2026-12-05) has failed. The
+last success was run 1620 on 2026-11-16, and the `zod` acceptance expired on 2026-11-19.
+By 2026-12-05 the `zod` finding had been joined by new advisories against `tar` 7.x, `minimatch` up to 11.0.7, `glob` up to 14.0.5 and `ws`
+8.x before 8.23.0, in both the root and the Studio tree. This change takes every fix
+available within the current majors:
+
+- **Root:** Vercel CLI 65.10.0 → 65.17.0 (the newest 65.x), direct `tar` 7.5.22 → 7.5.24,
+  `typescript-eslint` and `ws` within their ranges, and the existing same-line overrides
+  retargeted: `glob` 14.0.7, `minimatch` 11.0.10, and `tar` 7.5.24 for the exact 7.5.11
+  and 7.5.22 pins inside Vercel CLI.
+- **Studio:** `@sanity/cli` within the `sanity` 6.18.0 range (8.16.0 → 8.39.1), which
+  moves its own `tar` to 8.1.3. `minimatch` is now overridden to 11.0.10 and a new
+  same-line override pins `ws` 8.23.1 for `@module-federation/dts-plugin`'s exact 8.21.3.
+  `sanity` itself stays 6.18.0. The newer CLI adds 56 transitive package names. They
+  include AWS SDK clients and test helpers pulled in by `@sanity/runtime-cli`, plus
+  `@sanity/workflows` and `@sanity/workflows-cli`. All resolve from `registry.npmjs.org`,
+  and none has an install script. They are Studio build tooling, not part of the site.
+
+Three findings remain, with no fix inside the current majors:
+
+| Advisory | Package and path | Where it runs | Why it stays |
+| --- | --- | --- | --- |
+| [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) (high) | `zod` 3.22.4 in four `@vercel/*` packages of Vercel CLI 65.17.0 | Vercel CLI on the operator's machine and the release job | Fixed only in Vercel CLI 68.x (`zod` 4.6.7). Version 68 ships a native binary through `@vercel/vc-native-*` optional dependencies, with a download fallback from the npm registry. That changes the release toolchain, so it is an owner decision. The public repository has published no changelog for 66–68. |
+| 20 `tar` advisories, all `<8.0.0` (high) | Root: direct `tar` 7.5.24 used by `scripts/cms-recovery-files.mts`, also deduplicated into Vercel CLI (`@vercel/container`, `@vercel/fun`, `@mapbox/node-pre-gyp`) | Owner-run CMS recovery rehearsal; Vercel CLI | Fixed only in `tar` 8, whose `Parser` is a new pull-based API. The recovery reader needs a separate, reviewed migration, and the Vercel packages still require `tar` 7. |
+| Same `tar` advisories (high) | Studio: `skills` 1.10.1 (`tar` ^7.5.22, also the latest `skills`) inside `@sanity/cli` | The Sanity CLI's `skills` command, which this project does not use | No `skills` release depends on `tar` 8. |
+
+No exception is added. Accepting a remainder, or moving to Vercel CLI 68, is the owner's
+decision. Until then the scheduled audit keeps failing.
+
+Verified locally: lint, the full unit suite (8962 tests) and the build with the pipeline's
+build settings, the Studio journey type check, and the Studio typecheck, schema validation
+and production build with the pipeline's Studio settings.
+`vercel build --target=preview` with CLI 65.17.0 succeeded against a throwaway unlinked
+project with mock content. The flags the pipeline and release use (`deploy --prebuilt
+--archive --meta`, `pull --environment`, `build --prod`, `promote`, `rollback`,
+`alias set`, `--scope`) are in 65.17.0's help output. `--target` is absent from the
+help text in both 65.10.0 and 65.17.0, and `build --target=preview` still works. The
+pipeline's own `capture:audit`, run locally with private temporary and artifact
+directories, reported root and Studio `findings`. That matches the remainders above.
+The Preview deployment and a Production release on 65.17.0 have not run.
+
 ### 2026-11-16 Next.js 16.4.6 for a root-params disclosure advisory (AB#160)
 
 `npm audit --omit=dev` reported a moderate advisory against `next` 16.3.0 to 16.4.4,

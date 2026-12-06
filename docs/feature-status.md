@@ -2,6 +2,14 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Dependency audit refresh, 2026-12-05 — AB#160 **Active**: the scheduled audit has
+failed daily since run 1654 on 2026-11-17. The `zod` acceptance expired on 2026-11-19,
+and new `tar`, `minimatch`, `glob` and `ws` advisories have appeared. Vercel CLI moves to 65.17.0 and Studio's
+`@sanity/cli` to 8.39.1, with same-line overrides and updates within the current ranges.
+`zod` (fixed only in Vercel CLI 68) and `tar` 7 (in the CMS recovery reader, Vercel CLI
+and Studio's unused `skills` command) remain. They need an owner decision or a separate
+migration. See [dependency security](dependency-security.md#2026-12-05-in-range-refresh-after-the-zod-exception-expired-ab160).
+
 Studio gallery deadline display, 2026-12-05 — the delivery, proof and read-only
 legacy deadline fields show the active time zone in both Studio languages. The
 delivery publication review shows the stored UTC time. This addresses the mismatch
