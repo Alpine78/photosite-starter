@@ -23,6 +23,15 @@ describe("Studio-owned interface translations", () => {
       expect(studioInterfaceText(text, "en-US")).toBe(text);
     }
   });
+  // Editors read this help; decision records and markup terms belong in code comments (AB#427).
+  it.each(["public", "private"] as const)("keeps internal references out of %s schema label/help strings", (datasetVisibility) => {
+    const internal = /ADR-\d|AB#\d|§|\bdecision \d|\bh[1-6]\b|\bsubtag\b|kielialatunniste/i;
+    const schemas = defineSchemaTypes({ datasetVisibility, storyRootPaths: ["/stories", "/fi/tarinat"] });
+    for (const type of schemas) for (const text of textOf(type)) {
+      expect(text, text).not.toMatch(internal);
+      expect(studioInterfaceText(text, "fi-FI"), text).not.toMatch(internal);
+    }
+  });
   it("preserves unknown messages and English wording", () => {
     expect(studioInterfaceText("An unknown future validator", "fi-FI")).toBe("An unknown future validator");
     expect(studioInterfaceText(undefined, "fi-FI")).toBeUndefined();

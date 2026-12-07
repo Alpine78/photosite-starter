@@ -194,10 +194,11 @@ const fields: readonly SchemaFieldDefinition[] = [
     validation: (rule) => rule.required(),
   },
   {
+    // Editor help omits the decision reference: ADR-0002 §1.
     name: "placementId",
     title: "Placement ID",
     type: "string",
-    description: "Stable site-wide occurrence identity (ADR-0002 §1).",
+    description: "Identifies this placement across the whole site; never change it.",
     validation: (rule) => rule.required().custom(validatePlacementIdentity),
   },
   {
@@ -241,7 +242,7 @@ export const articleEndGalleryPlacementType: SchemaTypeDefinition = {
       validateArticleEndMembership(value ?? context.document, context)),
   ],
   description:
-    "One ordered photograph occurrence in the large gallery after an article body (AB#161).",
+    "One photograph, in order, in the large gallery shown after an article's text.",
   fields,
   preview: { select: { title: "placementId", subtitle: "article.title", media: "media" } },
 };

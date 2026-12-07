@@ -386,11 +386,12 @@ const fields: readonly SchemaFieldDefinition[] = [
     validation: (rule) => rule.required(),
   },
   {
+    // Editor help omits the decision reference: ADR-0002 §1.
     name: "placementId",
     title: "Placement ID",
     type: "string",
     description:
-      "Site-wide unique occurrence identity (ADR-0002 §1). Replacing the media or moving this placement to another gallery requires a new placement id.",
+      "Identifies this placement across the whole site. Replacing the photograph or moving it to another gallery needs a new placement ID.",
     validation: (rule) => rule.required().custom(validateGalleryPlacementPublication),
   },
   {
@@ -402,36 +403,40 @@ const fields: readonly SchemaFieldDefinition[] = [
     validation: (rule) => rule.required().custom<number>(isNonNegativeInteger),
   },
   {
+    // Editor help omits the decision reference: AB#105.
     name: "sectionId",
     title: "Section",
     type: "string",
     description:
-      "This gallery's own section id, if any (AB#105). Validated against the sections declared on the gallery.",
+      "Optional. The section of this gallery the photograph belongs to; it must match a section defined on the gallery.",
   },
   {
+    // Editor help omits the decision reference: ADR-0002 §3.
     name: "visible",
     title: "Visible",
     type: "boolean",
     description:
-      "This placement's own visibility. Can only subtract from a publicly renderable photograph's visibility, never add to it (ADR-0002 §3).",
+      "Turn off to hide the photograph in this gallery. This can only hide: a photograph that is not public on its own stays hidden even when this is on.",
     initialValue: true,
     validation: (rule) => rule.required(),
   },
   {
+    // Editor help omits the decision reference: ADR-0009 §3.
     name: "pinned",
     title: "Pinned lead",
     type: "boolean",
     description:
-      "Keeps this placement in the pinned lead tier when the gallery's ordering rule is seeded-random (ADR-0009 §3): pinned placements sort before every shuffled one, among themselves by manual order. Ignored for a manually-ordered gallery. Changing this flag needs a recompute — see below.",
+      "In a seeded random gallery, keeps this photograph at the start, before the shuffled ones; pinned photographs follow their manual order. Has no effect in a gallery with manual order. After changing it, run \"npm run recompute:shuffled-order\".",
     initialValue: false,
   },
   {
+    // Editor help omits the decision reference: ADR-0009.
     name: "shuffledOrder",
     title: "Shuffled order key (generated)",
     type: "string",
     readOnly: true,
     description:
-      'Generated, do not edit. The materialized seeded-random sort key for this placement (ADR-0009). Written only by "npm run recompute:shuffled-order"; empty for a pinned lead and for every placement of a manually-ordered gallery.',
+      "Generated, do not edit. This photograph's place in a seeded random gallery, written only by \"npm run recompute:shuffled-order\". Empty for a pinned lead and in a gallery with manual order.",
   },
   {
     name: "shuffledOrderSeed",
@@ -472,7 +477,7 @@ export const galleryPlacementType: SchemaTypeDefinition = {
   type: "document",
   validation: (rule) => rule.custom<Readonly<Record<string, unknown>>>((value) => validateLocalizationReview(value)),
   description:
-    "One occurrence of one photograph in one gallery, in one language (AB#114). Position in the gallery's grid is this document's own order field, not array position.",
+    "One photograph in one gallery, in one language. Its place in the grid comes from its Order field.",
   fields,
   preview: {
     select: { title: "placementId", subtitle: "sectionId", media: "media" },

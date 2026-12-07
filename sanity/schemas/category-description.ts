@@ -144,7 +144,7 @@ const descriptionType: SchemaTypeDefinition = {
       name: "language",
       title: "Language",
       type: "string",
-      description: "Language subtag, e.g. fi or en.",
+      description: "The language of this description.",
       validation: (rule) =>
         rule.required().custom<string>((value) =>
           value !== undefined && LANGUAGE_SUBTAG.test(value)

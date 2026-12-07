@@ -38,15 +38,26 @@ new project or dataset.
 The Studio registers the pinned `@sanity/locale-fi-fi@1.1.40` plugin alongside the
 existing structure tool. It adds **Suomi (`fi-FI`)** to Sanity's core interface
 locale choices while retaining English (`en-US`). After signing in, use the
-labelled **Interface language / Käyttöliittymän kieli** selector below the toolbar.
-Sanity 6.18.0 disables its built-in language menu; `locale-navbar.tsx` supplies
-this control through the configured navbar extension. The SDK stores the choice
+compact language menu (translate icon, current language name) beside the tools on
+the navbar row; on narrow screens it moves into the navigation drawer with them. Its
+accessible name is **Interface language / Käyttöliittymän kieli**, and a failed change
+is announced as an error toast. Sanity 6.18.0 disables its built-in language menu;
+`locale-navbar.tsx` holds one shared change at a time for the navbar and places
+`locale-menu.tsx` through the tool-menu extension. The SDK stores the choice
 in its existing per-project preference store. No site-content locale is changed.
 The bridge uses the SDK's exported, internally marked `useLocale` hook: keep the
 version pinned and repeat the authenticated switch/reload check on SDK upgrades.
 The same wrapper translates the default Structure/Releases menu titles while
 preserving custom tool titles and all default menu behavior. The HTML language
 also follows the selected interface language.
+
+Document `language` fields (string fields of that name, at any depth) show the
+configured authoring languages from `SANITY_STUDIO_LOCALE_ROUTES` as a radio choice,
+named in the interface language (`language-choice.ts`, AB#427). The choice is
+input-only: a schema `options.list` would add Sanity's implicit allowed-values rule,
+so a stored language outside today's configuration stays valid and appears as an
+extra choice. Field help is written for editors; a guard test keeps decision-record
+and markup references out of it, and the references live in schema code comments.
 The registration API is documented by [Sanity](https://www.sanity.io/docs/studio/localizing-studio-ui)
 and the [Finnish package](https://github.com/sanity-io/locales/tree/main/locales/fi-FI).
 

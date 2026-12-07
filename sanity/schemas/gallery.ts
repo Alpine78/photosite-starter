@@ -272,7 +272,7 @@ export const sectionsField: SchemaFieldDefinition = {
   name: "sections",
   title: "Sections",
   type: "array",
-  description: `Named, ordered subsets of this gallery's placements (AB#105). At most ${MAX_GALLERY_SECTIONS}.`,
+  description: `Named groups of this gallery's photographs, shown in order. At most ${MAX_GALLERY_SECTIONS}.`,
   validation: (rule) => rule.max(MAX_GALLERY_SECTIONS),
   of: [
     {
@@ -338,7 +338,7 @@ export const galleryType: SchemaTypeDefinition = {
   title: "Gallery",
   type: "document",
   description:
-    "One curated gallery, in one language. Its placements are the image grid; its optional body is separate editorial content (ADR-0003 decision 2/5).",
+    "One gallery in one language. Its placed photographs form the image grid; the optional body text is shown separately from them.",
   validation: (rule) =>
     rule.custom<Readonly<Record<string, unknown>>>((value, context) => {
       const review = validateLocalizationReview(value);
@@ -358,7 +358,7 @@ export const galleryType: SchemaTypeDefinition = {
       name: "language",
       title: "Language",
       type: "string",
-      description: "Language subtag this document is written in, e.g. fi or en.",
+      description: "The language this page is written in.",
       validation: (rule) =>
         rule.required().custom<string>((value) =>
           value !== undefined && LANGUAGE_SUBTAG.test(value)
@@ -377,7 +377,7 @@ export const galleryType: SchemaTypeDefinition = {
       title: "Path segment",
       type: "string",
       description:
-        "Lowercase, hyphenated path segment for this language. Stable once published; an explicit URL-change workflow records redirect history for a later change.",
+        "The end of this page's web address, in lowercase letters, digits and hyphens. It stays fixed once published; a later change needs a separate address change that redirects the old address.",
       validation: (rule) =>
         rule.required().custom<string>((value) =>
           value !== undefined && LOCALIZED_SLUG_PATTERN.test(value)
@@ -393,48 +393,54 @@ export const galleryType: SchemaTypeDefinition = {
       description: "Allow enquiries from this public gallery. Each photograph must also be opted in. Client galleries never use this action.",
     },
     {
+      // Editor help omits the decision reference: AB#106.
       name: "summary",
       title: "Short lead",
       type: "text",
-      description: "Shown at the head of the page, above the grid (AB#106).",
+      description: "Shown at the top of the page, above the image grid.",
     },
     {
+      // Editor help omits the decision reference: AB#172.
       name: "summaryListingOnly",
       title: "Show the short lead only on listings",
       type: "boolean",
       description:
-        "Turn on when the page's own text already restates the short lead (for example a legacy intro text). The lead then shows on listing cards and in search-engine descriptions, but not on the page itself (AB#172).",
+        "Turn on when the page's own text already restates the short lead (for example a legacy intro text). The lead then shows on listing cards and in search-engine descriptions, but not on the page itself.",
       initialValue: false,
     },
     {
+      // Editor help omits the decision reference: AB#150, ADR-0017.
       name: "publishedAt",
       title: "Published",
       type: "datetime",
       description:
-        "When this page went live here. Technical bookkeeping only (AB#150, ADR-0017) — it no longer orders listings or renders anywhere; set Event date below if the page should be ordered and dated by something else.",
+        "When this page went live here. Listings are ordered and dated by it unless Event date below is set.",
       validation: (rule) => rule.required(),
     },
     {
+      // Editor help omits the decision reference: AB#150, ADR-0017.
       name: "eventDate",
       title: "Event date",
       type: "datetime",
       description:
-        "Optional. When the real-world event or session this gallery documents actually happened, if that differs from when it was published here — for example, publishing an earlier trip's gallery after a later one is already live. Left empty, the gallery is ordered and dated by Published above, exactly as before (AB#150, ADR-0017).",
+        "Optional. When the real-world event or session this gallery documents actually happened, if that differs from when it was published here — for example, publishing an earlier trip's gallery after a later one is already live. Left empty, the gallery is ordered and dated by Published above.",
     },
     {
+      // Editor help omits the decision reference: AB#150, ADR-0017.
       name: "endDate",
       title: "Scheduled end date",
       type: "datetime",
       description:
-        "Optional. Once this time passes, the gallery is automatically treated as unpublished everywhere — removed from listings and the sitemap, and its own address answers not found — without unpublishing it by hand. Leave empty for a gallery with no scheduled end (AB#150, ADR-0017).",
+        "Optional. Once this time passes, the gallery is treated as unpublished everywhere — removed from listings and the sitemap, and its address shows a not-found page — without unpublishing it by hand. Leave empty for a gallery with no scheduled end.",
     },
     {
+      // Editor help omits the decision reference: AB#114, AB#149.
       name: "cover",
       title: "Cover",
       type: "reference",
       to: [{ type: MEDIA_TYPE_NAME }],
       description:
-        "Optional. Explicit-only — never resolved here, and never falls back to a placement. Feeds two surfaces differently: the listing card falls back to the gallery's first visible item when this is empty (AB#114, resolved at read time); the page's own full-bleed hero (AB#149) has no such fallback and simply renders no hero when this is empty.",
+        "Optional. Shown on listing cards and as the large image at the top of the gallery page. When empty, listing cards use the gallery's first visible photograph and the page shows no large top image.",
       validation: (rule) => rule.custom(warnsAboutDuplicatingGridOpening).warning(),
     },
     {
@@ -471,11 +477,12 @@ export const galleryType: SchemaTypeDefinition = {
         ),
     },
     {
+      // Editor help omits the decision reference: ADR-0009, ADR-0022.
       name: "orderingRule",
       title: "Ordering",
       type: "string",
       description:
-        "Manual places items in each placement's authored order. Seeded-random shuffles them deterministically (ADR-0009): pinned leads stay put, the rest are ordered by a materialized key. After choosing Seeded-random, or changing the seed below, run \"npm run recompute:shuffled-order\" — until it completes the public site serves the gallery as temporarily unavailable. Capture sequence has no placements at all (ADR-0022): the gallery shows the photographs whose capture-sequence field names it, in file-name order.",
+        "Manual shows the photographs in the order you give them. Seeded random shuffles them into a repeatable order; pinned leads stay first. After choosing Seeded random, or changing the seed below, run \"npm run recompute:shuffled-order\" — until it finishes, the public site shows the gallery as temporarily unavailable. Capture sequence uses no placements: the gallery shows the photographs whose capture-sequence field names it, in file-name order.",
       initialValue: "manual" satisfies OrderingRule,
       options: {
         list: ORDERING_RULES.map((value) => ({
@@ -492,11 +499,12 @@ export const galleryType: SchemaTypeDefinition = {
       validation: (rule) => rule.required().custom<string>(validatesOrderingRule),
     },
     {
+      // Editor help omits the decision reference: ADR-0009.
       name: "orderingSeed",
       title: "Ordering seed",
       type: "string",
       description:
-        "Required exactly when ordering is seeded-random; unused otherwise. Changing it re-shuffles the gallery — run \"npm run recompute:shuffled-order\" afterwards (ADR-0009).",
+        "Required for Seeded random ordering; not used otherwise. Changing it reshuffles the gallery — run \"npm run recompute:shuffled-order\" afterwards.",
       validation: (rule) => rule.custom(validatesOrderingSeed),
     },
     sectionsField,

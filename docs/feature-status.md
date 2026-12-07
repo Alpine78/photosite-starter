@@ -2,6 +2,18 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Studio editing clean-up, slice 1, 2026-12-07 — AB#427 **Active**: the separate
+interface-language row is gone; a compact Sanity UI menu sits beside the tools on the
+navbar row (in the drawer on narrow screens), with one shared pending change and an
+error toast on failure. Document language fields offer the configured authoring
+languages as a radio choice in the input only, so stored values and validation are
+unchanged. 35 developer-facing help strings were rewritten for editors (Finnish
+included); a guard test keeps ADR/AB/markup references out of field help, and the
+Published help now matches the code (listings fall back to it without an Event date).
+Browser fixtures cover both controls in Chromium and WebKit; no signed-in hosted check.
+Remaining slices: structure icons and per-language lists, path-segment generation,
+optional theme.
+
 Scriptless 404 pre-deadline recheck, 2026-12-05 — AB#132 and AB#370 **Active**: the
 known-failure probes ran on production harness builds with Next.js 16.4.6 and 16.5.0
 (npm `latest`). In both, an unknown story address and a refused gallery cursor answer

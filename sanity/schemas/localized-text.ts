@@ -37,7 +37,7 @@ export const localizedTextType: SchemaTypeDefinition = {
       title: "Language",
       type: "string",
       description:
-        "Language subtag, e.g. fi or en — the language itself, not the locale. Regional route spaces such as en-GB and en-US share one English entry.",
+        "The language of this entry. Regional variants of one language, such as British and American English, share one entry.",
       validation: (rule) =>
         rule.required().custom<string>((value) =>
           value !== undefined && LANGUAGE_SUBTAG.test(value)

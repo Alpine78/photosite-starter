@@ -1,5 +1,7 @@
-import { useCurrentLocale, type FieldProps, type InputProps } from "sanity";
+import { set, useCurrentLocale, type FieldProps, type InputProps, type StringInputProps } from "sanity";
 import { studioInterfaceText } from "./interface-locales";
+import { offersLanguageChoice } from "./language-choice";
+import { LanguageChoice } from "./language-choice-input";
 
 export function LocalizedField(props: FieldProps) {
   const { id } = useCurrentLocale();
@@ -10,9 +12,28 @@ export function LocalizedField(props: FieldProps) {
   });
 }
 
-/** Translate option labels; accepted values and change handlers remain untouched. */
-export function LocalizedInput(props: InputProps) {
-  const { id } = useCurrentLocale();
+/**
+ * Translate option labels; accepted values and change handlers remain untouched. A string
+ * `language` field becomes a choice of the configured authoring languages.
+ */
+export function createLocalizedInput(authoringLanguages: readonly string[]) {
+  return function LocalizedInput(props: InputProps) {
+    const { id } = useCurrentLocale();
+    if (offersLanguageChoice(props.path, props.schemaType, authoringLanguages)) {
+      const input = props as StringInputProps;
+      return (
+        <LanguageChoice label={studioInterfaceText(input.schemaType.title, id) ?? input.schemaType.name}
+          value={input.value} languages={authoringLanguages} interfaceLocale={id} readOnly={Boolean(input.readOnly)}
+          onSelect={(language) => { input.onChange(set(language)); }}
+          describedBy={input.elementProps["aria-describedby"]} inputId={input.elementProps.id}
+          inputRef={input.elementProps.ref} onFocus={input.elementProps.onFocus} onBlur={input.elementProps.onBlur} />
+      );
+    }
+    return translatedInput(props, id);
+  };
+}
+
+function translatedInput(props: InputProps, id: string) {
   if (!/^fi(?:-|$)/.test(id)) return props.renderDefault(props);
   const options = props.schemaType.options;
   const list = options && "list" in options && Array.isArray(options.list) ? options.list.map((option: unknown) => {

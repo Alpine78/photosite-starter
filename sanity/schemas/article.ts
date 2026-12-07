@@ -161,7 +161,7 @@ export const articleType: SchemaTypeDefinition = {
   title: "Article",
   type: "document",
   description:
-    "One editorial page, in one language. Its body is the page — it does not gain a gallery result set from media placed in it (ADR-0003 decision 1).",
+    "One article in one language. Photographs placed in its body appear in the text only; they do not turn the article into a gallery.",
   validation: (rule) => [
     rule.custom<Readonly<Record<string, unknown>>>((value, context) => {
       const review = validateLocalizationReview(value);
@@ -183,7 +183,7 @@ export const articleType: SchemaTypeDefinition = {
       name: "language",
       title: "Language",
       type: "string",
-      description: "Language subtag this document is written in, e.g. fi or en.",
+      description: "The language this page is written in.",
       validation: (rule) =>
         rule.required().custom<string>((value) =>
           value !== undefined && LANGUAGE_SUBTAG.test(value)
@@ -195,15 +195,16 @@ export const articleType: SchemaTypeDefinition = {
       name: "title",
       title: "Title",
       type: "string",
-      description: "Owns the page's single h1; a body heading starts at level 2.",
+      description: "The page's main heading. Headings in the body text start one level below it.",
       validation: (rule) => rule.required().custom(nonBlank),
     },
     {
+      // Editor help omits the decision reference: ADR-0003 decision 7.
       name: "slug",
       title: "Path segment",
       type: "string",
       description:
-        "Lowercase, hyphenated path segment for this language, e.g. reading-coastal-light. Stable once published (ADR-0003 decision 7); an explicit URL-change workflow records redirect history for a later change.",
+        "The end of this page's web address, in lowercase letters, digits and hyphens, e.g. reading-coastal-light. It stays fixed once published; a later change needs a separate address change that redirects the old address.",
       validation: (rule) =>
         rule.required().custom<string>((value) =>
           value !== undefined && LOCALIZED_SLUG_PATTERN.test(value)
@@ -218,26 +219,29 @@ export const articleType: SchemaTypeDefinition = {
       description: "Shown on listing cards and at the head of the page.",
     },
     {
+      // Editor help omits the decision reference: AB#172.
       name: "summaryListingOnly",
       title: "Show the short lead only on listings",
       type: "boolean",
       description:
-        "Turn on when the page's own text already restates the short lead (for example a legacy intro text). The lead then shows on listing cards and in search-engine descriptions, but not on the page itself (AB#172).",
+        "Turn on when the page's own text already restates the short lead (for example a legacy intro text). The lead then shows on listing cards and in search-engine descriptions, but not on the page itself.",
       initialValue: false,
     },
     {
+      // Editor help omits the decision reference: AB#151.
       name: "author",
       title: "Author",
       type: "string",
       description:
-        "Optional. Overrides the site's photographer name (Site Settings) on this one article's byline. Leave empty to show the site-wide name, exactly as before (AB#151) — a single-author site never needs to fill this in.",
+        "Optional. Replaces the photographer name from Site settings in this article's byline. Leave empty to show the site-wide name; a single-author site never needs this.",
     },
     {
+      // Editor help omits the decision reference: AB#161.
       name: "endGalleryId",
       title: "End-gallery ID",
       type: "string",
       description:
-        "Optional stable identity for a large ordered gallery rendered after the article body (AB#161). Leave empty when the article has none; never rename it after publication.",
+        "Optional identifier for a large gallery shown after the article's text. Leave empty when the article has none; never change it after publication.",
       validation: (rule) => rule.custom(validateEndGalleryIdentity),
     },
     articleEndGallerySectionsField,
@@ -249,26 +253,29 @@ export const articleType: SchemaTypeDefinition = {
       validation: (rule) => rule.max(MAX_ARTICLE_END_SECTION_HEADING_LENGTH),
     },
     {
+      // Editor help omits the decision reference: AB#150, ADR-0017.
       name: "publishedAt",
       title: "Published",
       type: "datetime",
       description:
-        "When this page went live here. Technical bookkeeping only (AB#150, ADR-0017) — it no longer orders listings or renders anywhere; set Event date below if the page should be ordered and dated by something else.",
+        "When this page went live here. Listings are ordered and dated by it unless Event date below is set.",
       validation: (rule) => rule.required(),
     },
     {
+      // Editor help omits the decision reference: AB#150, ADR-0017.
       name: "eventDate",
       title: "Event date",
       type: "datetime",
       description:
-        "Optional. When the real-world event or session this page documents actually happened, if that differs from when it was published here — for example, publishing an earlier trip's gallery after a later one is already live. Left empty, the page is ordered and dated by Published above, exactly as before (AB#150, ADR-0017).",
+        "Optional. When the real-world event or session this page documents actually happened, if that differs from when it was published here — for example, publishing an earlier trip's gallery after a later one is already live. Left empty, the page is ordered and dated by Published above.",
     },
     {
+      // Editor help omits the decision reference: AB#150, ADR-0017.
       name: "endDate",
       title: "Scheduled end date",
       type: "datetime",
       description:
-        "Optional. Once this time passes, the page is automatically treated as unpublished everywhere — removed from listings and the sitemap, and its own address answers not found — without unpublishing it by hand. Leave empty for a page with no scheduled end (AB#150, ADR-0017).",
+        "Optional. Once this time passes, the page is treated as unpublished everywhere — removed from listings and the sitemap, and its address shows a not-found page — without unpublishing it by hand. Leave empty for a page with no scheduled end.",
     },
     {
       name: "cover",
@@ -284,7 +291,7 @@ export const articleType: SchemaTypeDefinition = {
       type: "array",
       of: [{ type: "string" }],
       description:
-        "Free keywords, separate from categories: they consume no tree depth and own no public route (ADR-0003 decision 4).",
+        "Free keywords, separate from categories. They do not create pages or add levels to the site's category structure.",
     },
     {
       name: "canonicalAtStoryRoot",
