@@ -18,7 +18,7 @@ import { allowAction, allowTemplate } from "./editorial-policy";
 import { editorialStructureFor } from "./structure";
 import { FullFramePreview } from "./full-frame-preview";
 import { withLocalizedPreview } from "./localized-preview";
-import { LocalizedField, LocalizedInput } from "./localized-form";
+import { LocalizedField, createLocalizedInput } from "./localized-form";
 import { withLocalizedValidation } from "./localized-validation";
 import { withEditorialPreview } from "./editorial-preview";
 import { editorialLocaleBundles } from "./editorial-locales";
@@ -54,7 +54,7 @@ export default defineConfig({
   i18n: { bundles: [...editorialLocaleBundles, ...coreLocaleAdditions] },
   plugins: [structureTool({ structure: editorialStructureFor(studioSettings) }), fiFILocale(), localizedPresentation()],
   tools: (previous) => [...previous, { name: "keyword-review", title: "Keyword review", component: KeywordReviewTool }],
-  form: { components: { field: LocalizedField, input: LocalizedInput } },
+  form: { components: { field: LocalizedField, input: createLocalizedInput(studioSettings.authoringLanguages) } },
   schema: {
     types: schemaTypes,
     templates: (templates) => templates.filter(({ schemaType }) => allowTemplate(schemaType, studioSettings)),

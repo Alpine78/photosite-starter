@@ -1,42 +1,21 @@
-import { useEffect, useId, useState } from "react";
+import { Flex, Stack } from "@sanity/ui";
 import { type NavbarProps, type ToolMenuProps, useCurrentLocale, useLocale } from "sanity";
-import { LocaleNavbarSelect } from "./locale-navbar-select";
+import { LocaleMenu, LocaleSwitchProvider, useDocumentLanguage } from "./locale-menu";
 
-/** Sanity 6.18.0 disables its built-in locale menu. Keep this bridge version-pinned. */
+/**
+ * Sanity 6.18.0 disables its built-in locale menu. Keep this bridge version-pinned.
+ * The navbar owns the shared switch state; the menu itself sits in the tool menu, so it
+ * shares the navbar row on wide screens and moves into the drawer with the tools.
+ */
 export function LocaleNavbar(props: NavbarProps) {
   // Exported by the pinned SDK, but marked internal upstream. Recheck on SDK upgrades.
   const { currentLocale, locales, changeLocale } = useLocale();
-  const selectId = useId();
-  const [changing, setChanging] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    const previous = document.documentElement.lang;
-    document.documentElement.lang = currentLocale.id;
-    return () => { document.documentElement.lang = previous; };
-  }, [currentLocale.id]);
-
-  async function selectLocale(locale: string) {
-    setChanging(true);
-    setFailed(false);
-    try {
-      // The SDK owns language loading and its existing per-project preference store.
-      await changeLocale(locale);
-    } catch {
-      setFailed(true);
-    } finally {
-      setChanging(false);
-    }
-  }
+  useDocumentLanguage(currentLocale.id);
 
   return (
-    <div>
+    <LocaleSwitchProvider currentLocale={currentLocale.id} locales={locales} changeLocale={changeLocale}>
       {props.renderDefault(props)}
-      {locales.length > 1 && (
-        <LocaleNavbarSelect selectId={selectId} currentLocale={currentLocale.id} locales={locales} changing={changing} failed={failed}
-          onSelect={(locale) => { void selectLocale(locale); }} />
-      )}
-    </div>
+    </LocaleSwitchProvider>
   );
 }
 
@@ -49,5 +28,8 @@ export function LocaleToolMenu(props: ToolMenuProps) {
     if (tool.name === "keyword-review") return { ...tool, title: finnish ? "Avainsanojen tarkistus" : "Keyword review" };
     return tool;
   });
-  return props.renderDefault({ ...props, tools });
+  const menu = props.renderDefault({ ...props, tools });
+  return props.context === "topbar"
+    ? <Flex align="center" gap={1}>{menu}<LocaleMenu /></Flex>
+    : <Stack gap={2}>{menu}<Flex paddingX={2}><LocaleMenu /></Flex></Stack>;
 }

@@ -213,7 +213,7 @@ const contentHeadingBlockType: SchemaTypeDefinition = {
   title: "Heading",
   type: "object",
   description:
-    "The page title owns the single h1, so a body heading starts at level 2.",
+    "Body headings start at level 2, because the page title is the main heading.",
   fields: [
     {
       name: "level",
@@ -303,7 +303,7 @@ const contentMediaBlockType: SchemaTypeDefinition = {
   title: "Media",
   type: "object",
   description:
-    "A content placement, separate from a gallery's curated result set: it never enters the image grid, lightbox sequence, sections, or pagination (ADR-0003 decision 2).",
+    "A photo or video inside the text. It is not one of the gallery's own photographs: it never appears in the image grid, the full-screen viewer, sections or page numbering.",
   fields: [
     {
       name: "media",
@@ -595,7 +595,7 @@ const contentPollBlockType: SchemaTypeDefinition = {
   name: CONTENT_BLOCK_OBJECT_TYPES.poll,
   title: "Poll",
   type: "object",
-  description: "A vote on the referenced poll's question, open until its close date (ADR-0018).",
+  description: "Shows the chosen poll so readers can vote until it closes.",
   fields: [
     {
       name: "poll",

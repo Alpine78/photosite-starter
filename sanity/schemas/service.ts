@@ -172,7 +172,7 @@ export const serviceType: SchemaTypeDefinition = {
       title: "Language",
       type: "string",
       description:
-        "Language subtag for this version, e.g. fi or en. Every public service version belongs to exactly one language.",
+        "The language this version is written in. Each service version is in exactly one language.",
       validation: (rule) =>
         rule.required().custom<string>((value) =>
           value !== undefined && LANGUAGE_SUBTAG.test(value)

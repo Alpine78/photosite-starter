@@ -133,11 +133,12 @@ export async function validateCaptureSequence(
 }
 
 export const captureSequenceField: SchemaFieldDefinition = {
+  // Editor help omits the decision reference: ADR-0022.
   name: "captureSequence",
   title: "Capture-sequence gallery",
   type: "object",
   description:
-    "Only for a gallery ordered by capture sequence (ADR-0022). The photograph appears in that gallery at its file name's running number, in the given section. Leave empty for photographs placed in galleries by hand. The folder importer fills this in.",
+    "Only for a gallery ordered by capture sequence. The photograph appears in that gallery at its file name's running number, in the given section. Leave empty for photographs placed in galleries by hand. The folder importer fills this in.",
   fields: [
     {
       name: "galleryContentId",
