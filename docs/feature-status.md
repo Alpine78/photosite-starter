@@ -2,7 +2,21 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
-Studio editing clean-up, slice 1, 2026-12-07 — AB#427 **Active**: the separate
+Studio editing clean-up, slice 2, 2026-12-09 — AB#427 **Active**: every document type
+has its own icon (a Studio transform; the schemas still import nothing), which structure
+entries and previews of documents without an image fall back to. Articles, galleries,
+services and polls open by configured authoring language, then **All languages**, where a
+document with a missing or unconfigured language stays reachable; entry titles are i18n
+resources generated per configured language, so they follow an interface language change.
+Creating from a language list does not preset the document's language yet. Studio comments
+are off (`document.comments.enabled: false`); existing comments stay in the add-on
+dataset. Fourteen validation messages no longer cite decision records or markup, a stale
+Finnish entry is gone, and a test scans every schema string, validator messages
+included. Unit tests build the structure with Sanity's own builder; no signed-in hosted
+check yet. Remaining slices: path-segment generation, optional theme.
+
+Studio editing clean-up, slice 1, 2026-12-07 — AB#427 **Active**, deployed to the hosted
+Studio on 2026-12-08 and seen there by the owner: the separate
 interface-language row is gone; a compact Sanity UI menu sits beside the tools on the
 navbar row (in the drawer on narrow screens), with one shared pending change and an
 error toast on failure. Document language fields offer the configured authoring
@@ -10,9 +24,7 @@ languages as a radio choice in the input only, so stored values and validation a
 unchanged. 35 developer-facing help strings were rewritten for editors (Finnish
 included); a guard test keeps ADR/AB/markup references out of field help, and the
 Published help now matches the code (listings fall back to it without an Event date).
-Browser fixtures cover both controls in Chromium and WebKit; no signed-in hosted check.
-Remaining slices: structure icons and per-language lists, path-segment generation,
-optional theme.
+Browser fixtures cover both controls in Chromium and WebKit.
 
 Scriptless 404 pre-deadline recheck, 2026-12-05 — AB#132 and AB#370 **Active**: the
 known-failure probes ran on production harness builds with Next.js 16.4.6 and 16.5.0

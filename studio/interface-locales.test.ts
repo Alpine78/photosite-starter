@@ -4,6 +4,7 @@ import { schemaFinnish } from "./schema-locales-fi";
 import { validationFinnish } from "./validation-locales-fi";
 import { studioInterfaceText, studioValidationMessage } from "./interface-locales";
 import { localizedEditorialPreview } from "./localized-preview";
+import { INTERNAL_REFERENCE } from "./editor-text-policy";
 
 function textOf(node: unknown, found = new Set<string>()): Set<string> {
   if (!node || typeof node !== "object") return found;
@@ -23,13 +24,18 @@ describe("Studio-owned interface translations", () => {
       expect(studioInterfaceText(text, "en-US")).toBe(text);
     }
   });
-  // Editors read this help; decision records and markup terms belong in code comments (AB#427).
   it.each(["public", "private"] as const)("keeps internal references out of %s schema label/help strings", (datasetVisibility) => {
-    const internal = /ADR-\d|AB#\d|§|\bdecision \d|\bh[1-6]\b|\bsubtag\b|kielialatunniste/i;
     const schemas = defineSchemaTypes({ datasetVisibility, storyRootPaths: ["/stories", "/fi/tarinat"] });
     for (const type of schemas) for (const text of textOf(type)) {
-      expect(text, text).not.toMatch(internal);
-      expect(studioInterfaceText(text, "fi-FI"), text).not.toMatch(internal);
+      expect(text, text).not.toMatch(INTERNAL_REFERENCE);
+      expect(studioInterfaceText(text, "fi-FI"), text).not.toMatch(INTERNAL_REFERENCE);
+    }
+  });
+  // The validator sources themselves are scanned by sanity/schemas/editor-messages.test.ts.
+  it("keeps internal references out of translated validation messages", () => {
+    for (const [source, finnish] of Object.entries(validationFinnish)) {
+      expect(source).not.toMatch(INTERNAL_REFERENCE);
+      expect(finnish, source).not.toMatch(INTERNAL_REFERENCE);
     }
   });
   it("preserves unknown messages and English wording", () => {

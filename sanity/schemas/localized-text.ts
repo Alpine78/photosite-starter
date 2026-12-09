@@ -42,7 +42,7 @@ export const localizedTextType: SchemaTypeDefinition = {
         rule.required().custom<string>((value) =>
           value !== undefined && LANGUAGE_SUBTAG.test(value)
             ? true
-            : "Use a two- or three-letter lowercase language subtag, e.g. fi or en",
+            : "Use a two- or three-letter lowercase language code, e.g. fi or en",
         ),
     },
     {

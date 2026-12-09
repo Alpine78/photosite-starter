@@ -18,6 +18,7 @@ const resources = {
   "structure.article-end-galleries.title": "Article end galleries",
   "structure.polls.title": "Polls",
   "structure.keywords.title": "Keywords",
+  "structure.all-languages.title": "All languages",
   "structure.keyword-categories.title": "Keyword categories",
 } as const;
 

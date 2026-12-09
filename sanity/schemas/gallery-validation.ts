@@ -332,7 +332,7 @@ export async function validateGalleryPublication(
     };
 
     if (changesPublishedUrlFields(publishedSnapshot, current)) {
-      return "This gallery already owns a published URL. Its language, slug, and canonical category cannot be changed in the ordinary editor because that would lose the impact preview and permanent redirect history required by ADR-0003. Use the project-owned URL-change workflow.";
+      return "This gallery is already published at its URL. Its language, slug and canonical category cannot be changed here, because the change needs an impact preview and permanent redirects. Use the URL-change workflow.";
     }
   }
 

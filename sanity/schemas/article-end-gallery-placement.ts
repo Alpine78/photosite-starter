@@ -122,7 +122,7 @@ async function validatePlacementIdentity(
       text(conflict.endGalleryId) !== endGalleryId ||
       text(conflict.mediaRef) !== mediaRef
     ) {
-      return `Placement id "${value}" is already bound to another public occurrence (ADR-0002 §1).`;
+      return `Placement id "${value}" is already used by another published placement.`;
     }
   }
 

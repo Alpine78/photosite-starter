@@ -299,7 +299,7 @@ describe("placementId", () => {
       }),
     });
     const result = await run("northern-coast-01", currentDocument());
-    expect(result[0]).toContain("permanent identity");
+    expect(result[0]).toContain("A placement id is permanent");
   });
 
   it("allows re-publishing a placement whose id is unchanged", async () => {

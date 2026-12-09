@@ -56,8 +56,9 @@ configured authoring languages from `SANITY_STUDIO_LOCALE_ROUTES` as a radio cho
 named in the interface language (`language-choice.ts`, AB#427). The choice is
 input-only: a schema `options.list` would add Sanity's implicit allowed-values rule,
 so a stored language outside today's configuration stays valid and appears as an
-extra choice. Field help is written for editors; a guard test keeps decision-record
-and markup references out of it, and the references live in schema code comments.
+extra choice. Field help and validation messages are written for editors; guard tests
+(`editor-text-policy.ts`) keep decision-record and markup references out of them and
+their Finnish translations, and the references live in schema code comments.
 The registration API is documented by [Sanity](https://www.sanity.io/docs/studio/localizing-studio-ui)
 and the [Finnish package](https://github.com/sanity-io/locales/tree/main/locales/fi-FI).
 
@@ -86,6 +87,22 @@ resources. Bundle registration itself does not add a core locale.
 Authored document language, schema field text, preview fallbacks and custom
 validation messages are independent. Verify actual authenticated FI/EN rendering
 and wording before publishing Studio. See the [build/source receipt](../docs/audits/ab255-studio-structure-locales-2026-10-12.md).
+
+## Content structure
+
+`structure.ts` lists the singletons, then each editorial type. Articles, galleries,
+services and polls are written one document per language, so their entry opens a list
+with one item per authoring language from `SANITY_STUDIO_LOCALE_ROUTES` (filtered on the
+document's `language`) and **All languages**, the type's ordinary list, where a document
+with a missing or no longer configured language stays reachable. Creating a document from
+a language list does not yet preset its language: choose it in the form. Language titles
+are resources generated per configured language in `editorial-locales.ts`, so they follow
+the interface language without a reload.
+
+Each document type's icon is chosen in `type-icons.ts` and added by a schema transform;
+list entries and previews of documents without an image fall back to it. Studio comments
+are disabled in `sanity.config.ts` (`document.comments.enabled: false`), so fields show no
+comment button; comments already written stay in the project's add-on dataset.
 
 ## Checking Finnish interface text
 

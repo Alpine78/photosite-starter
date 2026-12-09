@@ -170,7 +170,7 @@ function validatePublishedUrlFields(
     (ownedPublishedRoute && previousParent !== currentParent) ||
     !preservesPublishedLocalePaths(previous, current)
   ) {
-    return `Category "${current.categoryId}" already owns published URLs. Its parent and path segments cannot be changed in the ordinary editor because that would lose the impact preview and permanent redirect history required by ADR-0003. Use the project-owned URL-change workflow.`;
+    return `Category "${current.categoryId}" already has published URLs. Its parent and path segments cannot be changed here, because the change needs an impact preview and permanent redirects. Use the URL-change workflow.`;
   }
 
   return undefined;

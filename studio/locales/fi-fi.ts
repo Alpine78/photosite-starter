@@ -20,6 +20,7 @@ const resources = {
   "structure.article-end-galleries.title": "Artikkelien loppugalleriat",
   "structure.polls.title": "Kyselyt",
   "structure.keywords.title": "Avainsanat",
+  "structure.all-languages.title": "Kaikki kielet",
   "structure.keyword-categories.title": "Avainsanakategoriat",
 } satisfies Record<keyof typeof english, string>;
 
