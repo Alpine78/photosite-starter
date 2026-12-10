@@ -4,10 +4,10 @@ import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { build } from "vite";
 import { test, expect } from "./support/fixtures";
-import type { LanguageChoiceFixtureOptions, LocaleMenuFixtureOptions, finishChange, mount, mountLanguageChoice, state } from "../studio/test-support/language-controls-browser";
+import type { LanguageChoiceFixtureOptions, LocaleMenuFixtureOptions, PathSegmentFixtureOptions, finishChange, mount, mountLanguageChoice, mountPathSegment, state } from "../studio/test-support/language-controls-browser";
 
 declare global {
-  interface Window { LanguageControlsFixture: { mount: typeof mount; mountLanguageChoice: typeof mountLanguageChoice; finishChange: typeof finishChange; state: typeof state } }
+  interface Window { LanguageControlsFixture: { mount: typeof mount; mountLanguageChoice: typeof mountLanguageChoice; mountPathSegment: typeof mountPathSegment; finishChange: typeof finishChange; state: typeof state } }
 }
 const studioRequire = createRequire(resolve("studio/package.json"));
 const reset = readFileSync(resolve(dirname(studioRequire.resolve("ui5/package.json")), "src/css/global/reset.css"), "utf8");
@@ -134,4 +134,42 @@ test("a read-only document language cannot be changed", async ({ page }) => {
   const radios = page.getByRole("radiogroup", { name: "Kieli" }).getByRole("radio");
   for (const radio of await radios.all()) await expect(radio).toBeDisabled();
   await expect(page.getByRole("radio", { name: "Englanti" })).toBeChecked();
+});
+
+const mountSegment = (page: Page, options: PathSegmentFixtureOptions) =>
+  page.evaluate((value) => window.LanguageControlsFixture.mountPathSegment(value), options);
+
+for (const [locale, field, label] of [["fi-FI", "Tunnisteosa", "Luo otsikosta"], ["en-US", "Path segment", "Generate from title"]] as const) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`the path segment is generated from the title only when the button is pressed ${locale} ${scheme}`, async ({ page }) => {
+      await mountSegment(page, { locale, scheme, title: "Äänekosken syysvärit", readOnly: false });
+      const input = page.getByLabel(field, { exact: true });
+      const button = page.getByRole("button", { name: label, exact: true });
+      await expect(input).toHaveValue("");
+      expect((await fixtureState(page)).generated).toEqual([]);
+
+      await input.focus();
+      const rest = await button.evaluate((node) => getComputedStyle(node).boxShadow);
+      await page.keyboard.press("Tab");
+      await expect(button).toBeFocused();
+      await expect.poll(() => button.evaluate((node) => getComputedStyle(node).boxShadow)).not.toBe(rest);
+      await page.keyboard.press("Enter");
+      await expect(input).toHaveValue("aanekosken-syysvarit");
+      await expect.poll(async () => (await fixtureState(page)).generated).toEqual(["aanekosken-syysvarit"]);
+      // Nothing left to generate: the value already matches the title.
+      await expect(button).toBeDisabled();
+    });
+  }
+}
+
+test("a hand-edited path segment can be regenerated, and a read-only one cannot", async ({ page }) => {
+  await mountSegment(page, { locale: "en-US", scheme: "light", title: "Coastal light", value: "coast", readOnly: false });
+  const button = page.getByRole("button", { name: "Generate from title", exact: true });
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect(page.getByLabel("Path segment", { exact: true })).toHaveValue("coastal-light");
+
+  await mountSegment(page, { locale: "fi-FI", scheme: "dark", title: "Rannikko", value: "vanha", readOnly: true });
+  await expect(page.getByRole("button", { name: "Luo otsikosta", exact: true })).toBeDisabled();
+  await expect(page.getByLabel("Tunnisteosa", { exact: true })).toHaveValue("vanha");
 });

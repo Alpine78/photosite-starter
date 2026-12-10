@@ -2,6 +2,8 @@ import { set, useCurrentLocale, type FieldProps, type InputProps, type StringInp
 import { studioInterfaceText } from "./interface-locales";
 import { offersLanguageChoice } from "./language-choice";
 import { LanguageChoice } from "./language-choice-input";
+import { isPathSegmentField } from "./path-segment";
+import { PathSegmentField } from "./path-segment-input";
 
 export function LocalizedField(props: FieldProps) {
   const { id } = useCurrentLocale();
@@ -14,7 +16,8 @@ export function LocalizedField(props: FieldProps) {
 
 /**
  * Translate option labels; accepted values and change handlers remain untouched. A string
- * `language` field becomes a choice of the configured authoring languages.
+ * `language` field becomes a choice of the configured authoring languages, and a page's
+ * `slug` field gains "Generate from title".
  */
 export function createLocalizedInput(authoringLanguages: readonly string[]) {
   return function LocalizedInput(props: InputProps) {
@@ -28,6 +31,9 @@ export function createLocalizedInput(authoringLanguages: readonly string[]) {
           describedBy={input.elementProps["aria-describedby"]} inputId={input.elementProps.id}
           inputRef={input.elementProps.ref} onFocus={input.elementProps.onFocus} onBlur={input.elementProps.onBlur} />
       );
+    }
+    if (isPathSegmentField(props.path, props.schemaType)) {
+      return <PathSegmentField input={props as StringInputProps} locale={id}>{translatedInput(props, id)}</PathSegmentField>;
     }
     return translatedInput(props, id);
   };
