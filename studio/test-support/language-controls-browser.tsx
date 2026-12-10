@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { Card, Flex, Stack, Text, ThemeProvider, studioTheme } from "@sanity/ui";
+import { Card, Flex, Stack, Text, TextInput, ThemeProvider, studioTheme } from "@sanity/ui";
 import { ToastProvider } from "@sanity/ui/toast";
 import { LocaleMenu, LocaleSwitchProvider, useDocumentLanguage } from "../locale-menu";
 import { LanguageChoice } from "../language-choice-input";
+import { generateState, pathSegmentCopy } from "../path-segment";
+import { PathSegmentGenerate } from "../path-segment-button";
 
 export type LocaleMenuFixtureOptions = { locale: string; scheme: "light" | "dark" };
 // Synthetic SDK locales; the injected change function never loads a bundle or stores a preference.
@@ -12,6 +14,7 @@ let root: Root | undefined;
 let settle: { resolve(): void; reject(): void } | undefined;
 let requests: string[] = [];
 let chosen: string[] = [];
+let generated: string[] = [];
 
 /** Stands in for the navbar: one shared switch, a topbar menu and a drawer menu. */
 function Navbar({ initial }: { initial: string }) {
@@ -41,7 +44,7 @@ export function mount(options: LocaleMenuFixtureOptions) {
   );
 }
 export function finishChange(outcome: "resolve" | "reject") { settle?.[outcome](); settle = undefined; }
-export function state() { return { requests: [...requests], chosen: [...chosen], lang: document.documentElement.lang }; }
+export function state() { return { requests: [...requests], chosen: [...chosen], generated: [...generated], lang: document.documentElement.lang }; }
 
 export type LanguageChoiceFixtureOptions = { interfaceLocale: string; scheme: "light" | "dark"; value?: string; readOnly: boolean };
 /** The document language field with synthetic configured languages; selections are recorded, not saved. */
@@ -62,4 +65,27 @@ export function mountLanguageChoice(options: LanguageChoiceFixtureOptions) {
   root?.unmount(); chosen = [];
   root = createRoot(document.getElementById("fixture")!);
   root.render(<ThemeProvider theme={studioTheme} scheme={options.scheme}><Field options={options} /></ThemeProvider>);
+}
+
+export type PathSegmentFixtureOptions = { locale: string; scheme: "light" | "dark"; title: string; value?: string; readOnly: boolean };
+/** An unpublished article's path segment with the Studio's own button; generated values are recorded, not saved. */
+function PathSegment({ options }: { options: PathSegmentFixtureOptions }) {
+  const [value, setValue] = useState(options.value);
+  const state = generateState({ value, sourceText: options.title, readOnly: options.readOnly, fixedOncePublished: true, publication: "unpublished" });
+  return (
+    <Card padding={3} style={{ maxWidth: "22rem" }}>
+      <Stack gap={2}>
+        <Text size={1} as="label" htmlFor="path-segment">{options.locale.startsWith("fi") ? "Tunnisteosa" : "Path segment"}</Text>
+        <PathSegmentGenerate label={pathSegmentCopy(options.locale, "title")} disabled={state.disabled}
+          onGenerate={() => { generated.push(state.generated); setValue(state.generated); }}>
+          <TextInput id="path-segment" value={value ?? ""} readOnly={options.readOnly} onChange={(event) => { setValue(event.currentTarget.value); }} />
+        </PathSegmentGenerate>
+      </Stack>
+    </Card>
+  );
+}
+export function mountPathSegment(options: PathSegmentFixtureOptions) {
+  root?.unmount(); generated = [];
+  root = createRoot(document.getElementById("fixture")!);
+  root.render(<ThemeProvider theme={studioTheme} scheme={options.scheme}><PathSegment options={options} /></ThemeProvider>);
 }

@@ -2,6 +2,18 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Studio editing clean-up, slice 3, 2026-12-10 — AB#427 **Active**: the path segment of
+articles, galleries and services gains a **Generate from title** button (services:
+**Generate from name**) beside the unchanged string field, so stored values, validation
+and the data shape stay as they were. Accented letters keep their base letter, other
+characters separate words, and a value over 96 characters is cut at a word boundary.
+Nothing is generated until the editor presses the button. An article or gallery that
+currently has a published version shows no button, because its address is fixed once
+published; services stay editable. Category and gallery-section path segments remain
+manual. Unit tests cover the rule and the Studio wiring with the SDK hooks stubbed; the
+button is tested in Chromium and WebKit through the existing Studio fixture. No signed-in
+hosted check yet. Remaining slice: optional theme.
+
 Studio editing clean-up, slice 2, 2026-12-09 — AB#427 **Active**: every document type
 has its own icon (a Studio transform; the schemas still import nothing), which structure
 entries and previews of documents without an image fall back to. Articles, galleries,
@@ -13,7 +25,7 @@ are off (`document.comments.enabled: false`); existing comments stay in the add-
 dataset. Fourteen validation messages no longer cite decision records or markup, a stale
 Finnish entry is gone, and a test scans every schema string, validator messages
 included. Unit tests build the structure with Sanity's own builder; no signed-in hosted
-check yet. Remaining slices: path-segment generation, optional theme.
+check yet.
 
 Studio editing clean-up, slice 1, 2026-12-07 — AB#427 **Active**, deployed to the hosted
 Studio on 2026-12-08 and seen there by the owner: the separate

@@ -104,6 +104,12 @@ list entries and previews of documents without an image fall back to it. Studio 
 are disabled in `sanity.config.ts` (`document.comments.enabled: false`), so fields show no
 comment button; comments already written stay in the project's add-on dataset.
 
+The path segment of an article, gallery or service has a button that fills it from the
+title (a service: its name), following the rules in `path-segment.ts`. The field is still a
+plain string, so nothing is generated until the button is pressed, and an article or
+gallery that has a published version shows no button: its address is fixed once
+published. Category and gallery-section path segments are typed by hand.
+
 ## Checking Finnish interface text
 
 The project's seven additional core resource bundles fill the 159 missing keys
