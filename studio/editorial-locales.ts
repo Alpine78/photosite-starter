@@ -1,19 +1,30 @@
 import { defineLocaleResourceBundle } from "sanity";
+import { languageChoiceName } from "./language-choice";
 
 export const EDITORIAL_LOCALE_NAMESPACE = "photosite-editorial";
 
-export const editorialLocaleBundles = [
-  defineLocaleResourceBundle({
-    locale: "en-US",
-    namespace: EDITORIAL_LOCALE_NAMESPACE,
-    resources: () => import("./locales/en-us"),
-  }),
-  defineLocaleResourceBundle({
-    locale: "fi-FI",
-    namespace: EDITORIAL_LOCALE_NAMESPACE,
-    resources: () => import("./locales/fi-fi"),
-  }),
-];
+/** Key of a per-language structure entry's title; the configured languages vary per Studio. */
+export const languageTitleKey = (language: string) => `structure.language.${language}.title`;
+
+/** Each configured authoring language named in the bundle's own language. */
+export function languageTitleResources(locale: string, languages: readonly string[]): Record<string, string> {
+  return Object.fromEntries(languages.map((language) => [languageTitleKey(language), languageChoiceName(language, locale)]));
+}
+
+export function editorialLocaleBundlesFor(languages: readonly string[]) {
+  return [
+    defineLocaleResourceBundle({
+      locale: "en-US",
+      namespace: EDITORIAL_LOCALE_NAMESPACE,
+      resources: async () => ({ ...(await import("./locales/en-us")).default, ...languageTitleResources("en-US", languages) }),
+    }),
+    defineLocaleResourceBundle({
+      locale: "fi-FI",
+      namespace: EDITORIAL_LOCALE_NAMESPACE,
+      resources: async () => ({ ...(await import("./locales/fi-fi")).default, ...languageTitleResources("fi-FI", languages) }),
+    }),
+  ];
+}
 
 const titleKeys = {
   clientDeliveryGallery: "structure.client-galleries.title",
@@ -36,8 +47,13 @@ const titleKeys = {
   poll: "structure.polls.title",
   keyword: "structure.keywords.title",
   keywordCategory: "structure.keyword-categories.title",
+  allLanguages: "structure.all-languages.title",
 } as const;
 
 export function editorialTitle(type: keyof typeof titleKeys) {
   return { title: { key: titleKeys[type], ns: EDITORIAL_LOCALE_NAMESPACE } };
+}
+
+export function languageTitle(language: string) {
+  return { title: { key: languageTitleKey(language), ns: EDITORIAL_LOCALE_NAMESPACE } };
 }

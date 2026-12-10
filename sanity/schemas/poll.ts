@@ -141,7 +141,7 @@ export const pollType: SchemaTypeDefinition = {
         rule.required().custom((value: string | undefined) =>
           typeof value === "string" && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(value)
             ? true
-            : "Use a two- or three-letter lowercase language subtag, e.g. fi or en",
+            : "Use a two- or three-letter lowercase language code, e.g. fi or en",
         ),
     },
     {

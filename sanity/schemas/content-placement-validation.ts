@@ -411,7 +411,7 @@ export function validateProspectivePlacement(
   );
 
   if (collision !== undefined) {
-    return `${collision.conflictingKind === "category" ? "Category" : "Content"} "${collision.conflictingId}" already uses slug "${collision.slug}" beneath the same category. A public child category and canonically placed content share one local slug namespace (ADR-0003 decision 6).`;
+    return `${collision.conflictingKind === "category" ? "Category" : "Content"} "${collision.conflictingId}" already uses slug "${collision.slug}" in the same category. A public subcategory and the content placed in that category cannot share a slug.`;
   }
 
   return true;

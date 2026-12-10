@@ -655,7 +655,7 @@ function validatesSemanticHeadingOrder(
     if (item.level !== 2 && item.level !== 3 && item.level !== 4) continue;
     if (previousLevel === undefined) {
       if (item.level !== 2) {
-        return "The body's first heading must be level 2. The page title owns h1, so nothing may appear above it.";
+        return "The body's first heading must be level 2, directly below the page title, which is the page's only level 1 heading.";
       }
     } else if (item.level > previousLevel + 1) {
       return `A heading skips from level ${previousLevel} to level ${item.level}. A heading may only stay level, descend one level, or return to any shallower level.`;

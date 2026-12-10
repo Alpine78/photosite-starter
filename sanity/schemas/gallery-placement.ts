@@ -277,7 +277,7 @@ async function validateGalleryPlacementPublication(
       conflictGalleryContentId === ownGalleryContentId;
 
     if (!sameLogicalGallery) {
-      return `Placement id "${placementId}" is already used by a different gallery. Placement ids are unique site-wide (ADR-0002 §1).`;
+      return `Placement id "${placementId}" is already used by a different gallery. Placement ids are unique across the site.`;
     }
 
     // Same contentId, a different document: a sibling language version of
@@ -303,16 +303,16 @@ async function validateGalleryPlacementPublication(
       result.published.placementId !== null &&
       result.published.placementId !== placementId
     ) {
-      return `Placement "${result.published.placementId}" was already published under that id. A placement id is a permanent identity — to re-identify this occurrence, create a new placement instead of renaming this one (ADR-0002 §1).`;
+      return `Placement "${result.published.placementId}" was already published under that id. A placement id is permanent: to identify this photograph differently, create a new placement instead of renaming this one.`;
     }
     if (result.published.mediaRef !== null && result.published.mediaRef !== mediaRef) {
-      return `Placement "${placementId}" was already published against a different photograph. Replacing the media requires a new placement id (ADR-0002 §1).`;
+      return `Placement "${placementId}" was already published against a different photograph. Replacing the photograph requires a new placement id.`;
     }
     if (
       result.published.galleryRef !== null &&
       result.published.galleryRef !== publishedGalleryRef
     ) {
-      return `Placement "${placementId}" was already published under a different gallery. Moving a placement requires a new placement id (ADR-0002 §1).`;
+      return `Placement "${placementId}" was already published under a different gallery. Moving a placement requires a new placement id.`;
     }
   }
 
@@ -359,7 +359,7 @@ async function warnsAboutRepeatedMediaInGallery(
   );
 
   return repeated
-    ? "This gallery already places this photograph elsewhere. Allowed (ADR-0002 §2), but confirm it is intentional — an accidental repeat is otherwise easy to miss in a large gallery."
+    ? "This gallery already places this photograph elsewhere. That is allowed, but check that it is intentional: an accidental repeat is easy to miss in a large gallery."
     : true;
 }
 

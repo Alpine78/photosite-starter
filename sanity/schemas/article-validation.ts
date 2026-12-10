@@ -264,7 +264,7 @@ export async function validateArticlePublication(
     };
 
     if (changesPublishedPlacementUrlFields(publishedSnapshot, current)) {
-      return "This article already owns a published URL. Its language, slug, and canonical category cannot be changed in the ordinary editor because that would lose the impact preview and permanent redirect history required by ADR-0003. Use the project-owned URL-change workflow.";
+      return "This article is already published at its URL. Its language, slug and canonical category cannot be changed here, because the change needs an impact preview and permanent redirects. Use the URL-change workflow.";
     }
   }
 

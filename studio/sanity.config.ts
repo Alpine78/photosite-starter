@@ -21,7 +21,8 @@ import { withLocalizedPreview } from "./localized-preview";
 import { LocalizedField, createLocalizedInput } from "./localized-form";
 import { withLocalizedValidation } from "./localized-validation";
 import { withEditorialPreview } from "./editorial-preview";
-import { editorialLocaleBundles } from "./editorial-locales";
+import { editorialLocaleBundlesFor } from "./editorial-locales";
+import { withTypeIcon } from "./type-icons";
 import { localizedPresentation } from "./localized-layout";
 import { withFullFrameMedia } from "./full-frame-media";
 import { withTechnicalIdentifiers } from "./technical-identifiers";
@@ -38,6 +39,7 @@ const schemaTypes = defineSchemaTypes(studioSettings)
   .map(withLocalizedPreview)
   .map(withFullFrameMedia)
   .map(withLocalizedValidation)
+  .map(withTypeIcon)
   .map((type) => type.type === "document" || type.type === "object"
     ? { ...type, components: { preview: FullFramePreview } }
     : type) as SchemaTypeDefinition[];
@@ -51,7 +53,7 @@ export default defineConfig({
   // Proof publication sends the editor's own token to the site route, so a
   // Studio with proof galleries keeps it readable instead of in a cookie.
   ...(studioSettings.proofGalleries ? { auth: { loginMethod: "token" as const } } : {}),
-  i18n: { bundles: [...editorialLocaleBundles, ...coreLocaleAdditions] },
+  i18n: { bundles: [...editorialLocaleBundlesFor(studioSettings.authoringLanguages), ...coreLocaleAdditions] },
   plugins: [structureTool({ structure: editorialStructureFor(studioSettings) }), fiFILocale(), localizedPresentation()],
   tools: (previous) => [...previous, { name: "keyword-review", title: "Keyword review", component: KeywordReviewTool }],
   form: { components: { field: LocalizedField, input: createLocalizedInput(studioSettings.authoringLanguages) } },
@@ -60,6 +62,8 @@ export default defineConfig({
     templates: (templates) => templates.filter(({ schemaType }) => allowTemplate(schemaType, studioSettings)),
   },
   document: {
+    // The Studio offers no comment workflow; existing comments stay in the add-on dataset.
+    comments: { enabled: false },
     actions: (actions, { schemaType }) => {
       const allowed = actions.filter(({ action }) => allowAction(schemaType, action));
       if (schemaType === "clientDeliveryGallery") return [PublishClientGalleryAction, ...allowed, ShareClientGalleryAction];

@@ -153,7 +153,7 @@ async function validatesOrderingRule(
     },
   );
   if (hasPlacements) {
-    return "This gallery still has placements. Capture sequence reads its photographs from their media documents instead, so remove or convert the placements first (ADR-0022 §7).";
+    return "This gallery still has placements. A gallery in capture order reads its photographs from their media documents instead, so remove or convert the placements first.";
   }
   return true;
 }
@@ -215,7 +215,7 @@ async function warnsAboutDuplicatingGridOpening(
   if (firstMediaRef === undefined) return true;
 
   return publishedIdOf(firstMediaRef) === publishedIdOf(coverRef)
-    ? "This cover is also the gallery's own first item in manual order. Allowed (ADR-0002 §2's precedent) — an authored hero may repeat the grid's opening photograph — but confirm it is intentional; this check approximates manual order and does not account for a seeded-random gallery's shuffled tier."
+    ? "This cover is also the gallery's first photograph in manual order. That is allowed, but check that it is intentional. This check follows manual order only, not a shuffled gallery's order."
     : true;
 }
 
@@ -363,7 +363,7 @@ export const galleryType: SchemaTypeDefinition = {
         rule.required().custom<string>((value) =>
           value !== undefined && LANGUAGE_SUBTAG.test(value)
             ? true
-            : "Use a two- or three-letter lowercase language subtag, e.g. fi or en",
+            : "Use a two- or three-letter lowercase language code, e.g. fi or en",
         ),
     },
     {
