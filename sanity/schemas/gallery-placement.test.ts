@@ -365,7 +365,7 @@ describe("generated ordering fields (shuffledOrder / shuffledOrderSeed, AB#129)"
 
   it("blocks the only structurally impossible state: a shuffledOrder that is not a generated key", async () => {
     const [message] = await run({ shuffledOrder: "not-hex", shuffledOrderSeed: "s" });
-    expect(message).toContain("not a valid generated key");
+    expect(message).toContain("not a valid generated value");
   });
 
   it("allows every other combination — those are transient states the recompute step resolves, and blocking would deadlock the author", async () => {

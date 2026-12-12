@@ -4,14 +4,20 @@ import { offersLanguageChoice } from "./language-choice";
 import { LanguageChoice } from "./language-choice-input";
 import { isPathSegmentField } from "./path-segment";
 import { PathSegmentField } from "./path-segment-input";
+import { technicalKindOf } from "./technical-field";
+import { TechnicalField } from "./technical-field-input";
 
 export function LocalizedField(props: FieldProps) {
   const { id } = useCurrentLocale();
-  return props.renderDefault({
+  const translated = {
     ...props,
     title: studioInterfaceText(props.title, id),
     description: studioInterfaceText(props.description, id),
-  });
+  } as FieldProps;
+  // Technical identifiers and generated keys go through this one wrapper, so the compact
+  // row always shows the translated title (AB#301).
+  const kind = props.path.length === 1 ? technicalKindOf(props.schemaType) : undefined;
+  return kind ? <TechnicalField field={translated} kind={kind} locale={id} /> : props.renderDefault(translated);
 }
 
 /**

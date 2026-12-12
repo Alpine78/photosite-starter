@@ -4,7 +4,7 @@ import { Schema } from "@sanity/schema";
 afterAll(() => vi.unstubAllEnvs());
 
 describe("actual Studio configuration composition", () => {
-  it("registers readable document/reference previews and the native identity fieldset", async () => {
+  it("registers readable document/reference previews and the technical identifier marker", async () => {
     for (const [name, value] of Object.entries({
       SANITY_STUDIO_PROJECT_ID: "example1", SANITY_STUDIO_DATASET: "example",
       SANITY_STUDIO_DATASET_VISIBILITY: "public", SANITY_STUDIO_TITLE: "Example Studio",
@@ -18,7 +18,10 @@ describe("actual Studio configuration composition", () => {
     expect(compiled.get("galleryPlacement")?.preview?.prepare?.({ title: "Coast", language: "en", order: 2 }).title).toBe("Image 3 · Coast");
     expect(compiled.get("articleEndGalleryPlacement")?.preview?.prepare?.({ title: "Story", language: "fi", order: 0 }).title).toBe("Image 1 · Story");
     expect(compiled.get("media")?.preview?.prepare?.({ alternatives: [{ value: "Coastal view", language: "en" }] }).title).toBe("Coastal view");
-    expect(compiled.get("category")?.fieldsets.some((group) => !group.single && group.name === "photositeTechnicalIdentifiers")).toBe(true);
+    // The configured Studio marks the identifier for the compact technical row (AB#301).
+    const identifier = compiled.get("category")?.fields.at(-1);
+    expect(identifier?.name).toBe("categoryId");
+    expect(identifier?.type.options).toMatchObject({ photositeTechnical: "identifier" });
   }, 30_000);
 
   it.each([[undefined, false], ["enabled", true]])("wires proof galleries only when SANITY_STUDIO_PROOF_GALLERIES=%s", async (value, enabled) => {

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { getPublishedId, set, useEditState, useFormValue, type StringInputProps } from "sanity";
+import { set, useFormValue, type StringInputProps } from "sanity";
 import { generateState, pathSegmentCopy, pathSegmentSourceFor, type PathSegmentSource, type Publication } from "./path-segment";
 import { PathSegmentGenerate } from "./path-segment-button";
+import { WithPublication } from "./publication";
 
 type Props = Readonly<{ input: StringInputProps; locale: string; children: ReactNode }>;
 
@@ -21,15 +22,15 @@ export function PathSegmentField({ input, locale, children }: Props) {
 /** Articles and galleries: their address is fixed once published, so a published one gets no button. */
 function FixedOncePublished({ documentType, ...props }: Props & Readonly<{ source: PathSegmentSource; documentType: string }>) {
   const id = useFormValue(["_id"]);
-  if (typeof id !== "string") return <>{props.children}</>;
-  return <WithPublication {...props} publishedId={getPublishedId(id)} documentType={documentType} />;
-}
-
-function WithPublication({ publishedId, documentType, ...props }: Props & Readonly<{ source: PathSegmentSource; publishedId: string; documentType: string }>) {
-  // `useEditState` is marked internal in Sanity 6.18; it is the Studio's own draft/published pair.
-  const state = useEditState(publishedId, documentType);
-  const publication: Publication = !state.ready ? "pending" : state.published ? "published" : "unpublished";
-  return <Generator {...props} publication={publication} />;
+  return (
+    <WithPublication documentId={id} documentType={documentType}>
+      {(state) => {
+        if (!state) return props.children;
+        const publication: Publication = !state.ready ? "pending" : state.published ? "published" : "unpublished";
+        return <Generator {...props} publication={publication} />;
+      }}
+    </WithPublication>
+  );
 }
 
 function Generator({ input, locale, source, publication, children }: Props & Readonly<{ source: PathSegmentSource; publication: Publication }>) {

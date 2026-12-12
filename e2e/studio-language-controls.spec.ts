@@ -4,10 +4,10 @@ import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { build } from "vite";
 import { test, expect } from "./support/fixtures";
-import type { LanguageChoiceFixtureOptions, LocaleMenuFixtureOptions, PathSegmentFixtureOptions, finishChange, mount, mountLanguageChoice, mountPathSegment, state } from "../studio/test-support/language-controls-browser";
+import type { LanguageChoiceFixtureOptions, LocaleMenuFixtureOptions, PathSegmentFixtureOptions, TechnicalFieldFixtureOptions, finishChange, mount, mountLanguageChoice, mountPathSegment, mountTechnicalField, state } from "../studio/test-support/language-controls-browser";
 
 declare global {
-  interface Window { LanguageControlsFixture: { mount: typeof mount; mountLanguageChoice: typeof mountLanguageChoice; mountPathSegment: typeof mountPathSegment; finishChange: typeof finishChange; state: typeof state } }
+  interface Window { LanguageControlsFixture: { mount: typeof mount; mountLanguageChoice: typeof mountLanguageChoice; mountPathSegment: typeof mountPathSegment; mountTechnicalField: typeof mountTechnicalField; finishChange: typeof finishChange; state: typeof state } }
 }
 const studioRequire = createRequire(resolve("studio/package.json"));
 const reset = readFileSync(resolve(dirname(studioRequire.resolve("ui5/package.json")), "src/css/global/reset.css"), "utf8");
@@ -173,3 +173,39 @@ test("a hand-edited path segment can be regenerated, and a read-only one cannot"
   await expect(page.getByRole("button", { name: "Luo otsikosta", exact: true })).toBeDisabled();
   await expect(page.getByLabel("Tunnisteosa", { exact: true })).toHaveValue("vanha");
 });
+
+const mountTechnical = (page: Page, options: TechnicalFieldFixtureOptions) =>
+  page.evaluate((value) => window.LanguageControlsFixture.mountTechnicalField(value), options);
+
+for (const [locale, title, show, hide] of [
+  ["fi-FI", "Kuvasijoituksen pysyvä tunniste", "Näytä", "Piilota"],
+  ["en-US", "Image occurrence identifier", "Show", "Hide"],
+] as const) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`a published technical identifier is a compact row that opens from the keyboard ${locale} ${scheme}`, async ({ page }) => {
+      await mountTechnical(page, { locale, scheme });
+      const input = page.getByLabel(title, { exact: true });
+      await expect(page.getByText(title, { exact: true })).toBeVisible();
+      await expect(input).toHaveCount(0);
+
+      const button = page.getByRole("button", { name: `${show}: ${title}`, exact: true });
+      await expect(button).toHaveAttribute("aria-expanded", "false");
+      const rest = await button.evaluate((node) => getComputedStyle(node).boxShadow);
+      await page.keyboard.press("Tab");
+      await expect(button).toBeFocused();
+      await expect.poll(() => button.evaluate((node) => getComputedStyle(node).boxShadow)).not.toBe(rest);
+
+      await page.keyboard.press("Enter");
+      const hideButton = page.getByRole("button", { name: `${hide}: ${title}`, exact: true });
+      await expect(hideButton).toHaveAttribute("aria-expanded", "true");
+      await expect(hideButton).toBeFocused();
+      await expect(input).toHaveValue("synthetic-placement-1");
+      const panel = await hideButton.getAttribute("aria-controls");
+      await expect(page.locator(`[id="${panel}"]`)).toContainText(title);
+
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("button", { name: `${show}: ${title}`, exact: true })).toBeFocused();
+      await expect(input).toHaveCount(0);
+    });
+  }
+}
