@@ -2,6 +2,19 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Studio technical identifiers, 2026-12-11 — AB#301 **Active**: after the owner saw a
+Joomla-derived placement identifier prominently in the hosted Studio, permanent
+identifiers no longer sit in an always-open bilingual group. An identifier equal to the
+published version shows as a compact row in the interface language with a **Show**
+button; a new document, a changed value, a validation message or focus keeps the
+ordinary field, so creation and the identity validators are untouched. A gallery image's
+generated shuffled-order keys are hidden while empty. Six help and validation texts no
+longer name the recompute command or internal field names, and the shared guard now
+rejects `npm run` in editor text. Stored identifiers are unchanged: renaming them is the
+gated ADR-0030/0031 migration, and Sanity document ids stay by design. Unit tests cover
+the rules and the wiring through the localized field wrapper; the row is tested in
+Chromium and WebKit through the Studio fixture. No signed-in hosted check yet.
+
 Studio editing clean-up, slice 3, 2026-12-10 — AB#427 **Active**: the path segment of
 articles, galleries and services gains a **Generate from title** button (services:
 **Generate from name**) beside the unchanged string field, so stored values, validation

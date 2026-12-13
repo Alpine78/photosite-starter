@@ -6,6 +6,8 @@ import { LocaleMenu, LocaleSwitchProvider, useDocumentLanguage } from "../locale
 import { LanguageChoice } from "../language-choice-input";
 import { generateState, pathSegmentCopy } from "../path-segment";
 import { PathSegmentGenerate } from "../path-segment-button";
+import { technicalFieldCopy } from "../technical-field";
+import { TechnicalFieldDisclosure } from "../technical-field-disclosure";
 
 export type LocaleMenuFixtureOptions = { locale: string; scheme: "light" | "dark" };
 // Synthetic SDK locales; the injected change function never loads a bundle or stores a preference.
@@ -88,4 +90,28 @@ export function mountPathSegment(options: PathSegmentFixtureOptions) {
   root?.unmount(); generated = [];
   root = createRoot(document.getElementById("fixture")!);
   root.render(<ThemeProvider theme={studioTheme} scheme={options.scheme}><PathSegment options={options} /></ThemeProvider>);
+}
+
+export type TechnicalFieldFixtureOptions = { locale: string; scheme: "light" | "dark" };
+/** A published, unchanged placement identifier with a synthetic value; nothing is saved. */
+function Technical({ options }: { options: TechnicalFieldFixtureOptions }) {
+  const [open, setOpen] = useState(false);
+  const copy = technicalFieldCopy(options.locale, "identifier");
+  const title = options.locale.startsWith("fi") ? "Kuvasijoituksen pysyvä tunniste" : "Image occurrence identifier";
+  return (
+    <Card padding={3} style={{ maxWidth: "22rem" }}>
+      <TechnicalFieldDisclosure title={title} note={copy.note} showLabel={copy.show} hideLabel={copy.hide}
+        open={open} canHide onToggle={() => { setOpen((value) => !value); }}>
+        <Stack gap={2}>
+          <Text size={1} as="label" htmlFor="technical-input">{title}</Text>
+          <TextInput id="technical-input" value="synthetic-placement-1" readOnly />
+        </Stack>
+      </TechnicalFieldDisclosure>
+    </Card>
+  );
+}
+export function mountTechnicalField(options: TechnicalFieldFixtureOptions) {
+  root?.unmount();
+  root = createRoot(document.getElementById("fixture")!);
+  root.render(<ThemeProvider theme={studioTheme} scheme={options.scheme}><Technical options={options} /></ThemeProvider>);
 }

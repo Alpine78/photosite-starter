@@ -482,7 +482,7 @@ export const galleryType: SchemaTypeDefinition = {
       title: "Ordering",
       type: "string",
       description:
-        "Manual shows the photographs in the order you give them. Seeded random shuffles them into a repeatable order; pinned leads stay first. After choosing Seeded random, or changing the seed below, run \"npm run recompute:shuffled-order\" — until it finishes, the public site shows the gallery as temporarily unavailable. Capture sequence uses no placements: the gallery shows the photographs whose capture-sequence field names it, in file-name order.",
+        "Manual shows the photographs in the order you give them. Seeded random shuffles them into a repeatable order; pinned leads stay first. After choosing Seeded random, or changing the seed below, the shuffled order must be recomputed outside the Studio — until then, the public site shows the gallery as temporarily unavailable. Capture sequence uses no placements: the gallery shows the photographs whose capture-sequence field names it, in file-name order.",
       initialValue: "manual" satisfies OrderingRule,
       options: {
         list: ORDERING_RULES.map((value) => ({
@@ -504,7 +504,7 @@ export const galleryType: SchemaTypeDefinition = {
       title: "Ordering seed",
       type: "string",
       description:
-        "Required for Seeded random ordering; not used otherwise. Changing it reshuffles the gallery — run \"npm run recompute:shuffled-order\" afterwards.",
+        "Required for Seeded random ordering; not used otherwise. Changing it reshuffles the gallery, after which the shuffled order must be recomputed outside the Studio.",
       validation: (rule) => rule.custom(validatesOrderingSeed),
     },
     sectionsField,

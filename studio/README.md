@@ -208,10 +208,14 @@ configuration and selected paths. Loading caption/alt arrays through references
 in the hosted preview store still needs an authenticated check after publication;
 offline hydrated fixtures do not establish that hosted behavior.
 
-Permanent identifiers live at the end of the form in the native **Tekniset
-tunnisteet / Technical identifiers** group. It starts expanded because new
-documents need manually entered identifiers; existing-content editors can
-collapse it. Field names, uniqueness/immutability validators and reference
+Permanent identifiers sit at the end of the form (`technical-identifiers.ts`). When a
+document's identifier is the same as in its published version and needs nothing, it shows
+as a compact row with **Show**; a new document, a changed value, a validation message or
+focus shows the ordinary field, because identifiers are typed by hand on creation. Once
+opened, the row stays open while the field is focused or needs attention. A gallery
+image's generated shuffled-order keys are hidden while empty and otherwise compact; they
+are written by the owner-run `npm run recompute:shuffled-order`, which editor help
+describes without naming. Field names, uniqueness/immutability validators and reference
 bindings remain unchanged. Titles and URLs are edited in their ordinary fields.
 
 The accepted [identity-retirement decision](../docs/adr/0030-legacy-identity-retirement.md)

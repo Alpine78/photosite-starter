@@ -156,7 +156,7 @@ function validateGeneratedOrderingFields(
 ): SchemaValidationResult {
   const shuffledOrder = exactString(document.shuffledOrder);
   if (shuffledOrder !== undefined && !SHUFFLED_ORDER_HEX.test(shuffledOrder)) {
-    return 'This placement\'s shuffledOrder is not a valid generated key. Clear it and run "npm run recompute:shuffled-order".';
+    return 'This photograph\'s shuffled order key is not a valid generated value. It cannot be edited here; recompute the gallery\'s shuffled order outside the Studio to replace it.';
   }
   return true;
 }
@@ -426,7 +426,7 @@ const fields: readonly SchemaFieldDefinition[] = [
     title: "Pinned lead",
     type: "boolean",
     description:
-      "In a seeded random gallery, keeps this photograph at the start, before the shuffled ones; pinned photographs follow their manual order. Has no effect in a gallery with manual order. After changing it, run \"npm run recompute:shuffled-order\".",
+      "In a seeded random gallery, keeps this photograph at the start, before the shuffled ones; pinned photographs follow their manual order. Has no effect in a gallery with manual order. After changing it, the shuffled order must be recomputed outside the Studio.",
     initialValue: false,
   },
   {
@@ -436,7 +436,7 @@ const fields: readonly SchemaFieldDefinition[] = [
     type: "string",
     readOnly: true,
     description:
-      "Generated, do not edit. This photograph's place in a seeded random gallery, written only by \"npm run recompute:shuffled-order\". Empty for a pinned lead and in a gallery with manual order.",
+      "Generated; not editable. This photograph's place in a seeded random gallery, written when the shuffled order is recomputed outside the Studio.",
   },
   {
     name: "shuffledOrderSeed",
@@ -444,7 +444,7 @@ const fields: readonly SchemaFieldDefinition[] = [
     type: "string",
     readOnly: true,
     description:
-      'Generated, do not edit. The orderingSeed value the shuffled order key above was computed from. Must match the gallery\'s current orderingSeed; if it does not, the public site serves the gallery as temporarily unavailable until "npm run recompute:shuffled-order" runs.',
+      'Generated; not editable. The gallery\'s ordering seed that the shuffled order key above was computed from. If it no longer matches the gallery\'s current seed, the public site shows the gallery as temporarily unavailable until the shuffled order is recomputed outside the Studio.',
   },
   {
     name: "media",
