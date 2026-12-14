@@ -174,7 +174,10 @@ test.describe("theme toggle", () => {
 
     test("the toggle is absent and the device decides", async ({ page }) => {
       await page.emulateMedia({ colorScheme: "light" });
-      await page.goto("/", { waitUntil: "domcontentloaded" });
+      // Without scripts nothing makes DOMContentLoaded wait for the stylesheet, so
+      // the ground would be read before the palette applies (AB#377: transparent on
+      // CI). The load event waits for the stylesheet.
+      await page.goto("/", { waitUntil: "load" });
       expect(await pin(page)).toBeNull();
       expect(await pageGround(page)).toBe(KIVI);
       await expect(darkToggle(page)).toHaveCount(0);
