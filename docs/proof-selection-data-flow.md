@@ -174,6 +174,14 @@ Owner actions, recorded so they are not lost; none is performed by the code:
 
 - The customer-facing privacy notice names the proof page, the selection, the optional
   reminder email and its address, the processors above and the retention above.
+  **Implemented 2026-12-14 (AB#130):** the proof page shows a **Privacy / Tietosuoja**
+  section in Finnish and English whether or not selection is enabled. It names the
+  controller and contact from site settings (`photographerName`, `contact.email`, or a
+  generic sentence when either is missing), what is stored, the purposes and bases,
+  Sanity, Vercel and Resend with processing outside the EU, the retention and deletion
+  limits above, and the customer's rights. The owner reviews the wording in its pull
+  request; it reaches customers only after a Production release, and enabling selection
+  and reminders remains a separate step.
 - The hosted-Studio checks in [sanity-setup.md](sanity-setup.md#proof-gallery-publication-ab130-adr-0038),
   including reading private dotted IDs and
   [running this deletion on a test gallery](sanity-setup.md#deleting-a-proof-gallery-ab130-adr-0038-decision-7).

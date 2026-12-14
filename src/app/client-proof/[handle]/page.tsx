@@ -6,6 +6,8 @@ import { getBuiltInLabels, getDeploymentConfig } from "@/lib/deployment-config";
 import { formatUtcDateTime } from "@/lib/date-format";
 import { getProofGallery } from "@/lib/proof-gallery-access";
 import { ProofSelectionProvider, ProofSelectToggle } from "@/components/proof-selection";
+import { proofPrivacyController } from "@/lib/proof-privacy";
+import { getSiteSettings } from "@/lib/site-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +38,8 @@ export default async function ProofGalleryPage({ params, searchParams }: { param
   if (outcome.kind === "replaced") redirect(deliveryPath(outcome.deliveryHandle, await searchParams));
   const gallery = outcome.view;
   const labels = getBuiltInLabels(locale), copy = labels.proofGallery;
+  const settings = await getSiteSettings(locale);
+  const controller = proofPrivacyController(copy, { photographerName: settings.photographerName, email: settings.contact.email });
   const [beforeDate, afterDate] = copy.deadline.split("{date}");
   const slides = gallery.images.map(({ reference, ...image }) => {
     const label = copy.reference.replace("{reference}", reference);
@@ -52,6 +56,16 @@ export default async function ProofGalleryPage({ params, searchParams }: { param
         <p>{copy.selectionNotice}</p>
         <p>{copy.publicAccessNotice}</p>
         <p>{copy.fileRetentionNotice}</p>
+      </section>
+      {/* Shown whether or not selection is enabled, so the customer can read it before selecting (ADR-0038 "Before activation"). */}
+      <section aria-labelledby="proof-gallery-privacy" className="mb-6 space-y-2 text-sm text-muted">
+        <h2 id="proof-gallery-privacy" className="font-semibold">{copy.privacyTitle}</h2>
+        <p>{controller}</p>
+        <p>{copy.privacyCollected}</p>
+        <p>{copy.privacyPurpose}</p>
+        <p>{copy.privacyRecipients}</p>
+        <p>{copy.privacyRetention}</p>
+        <p>{copy.privacyRights}</p>
       </section>
       <ProofSelectionProvider handle={handle} locale={locale} labels={labels.proofSelection} referenceLabel={copy.reference}>
       <GalleryLightbox slides={slides} labels={labels.lightbox}>

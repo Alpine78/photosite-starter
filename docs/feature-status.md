@@ -2,6 +2,15 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Proof page privacy notice, 2026-12-14 — AB#130 **Active**: at the owner's request the
+proof page shows a Finnish and English privacy section before any selection. It names the
+controller and contact from site settings, the stored selection and reminder data, the
+purposes and bases, Sanity, Vercel and Resend with processing outside the EU, retention
+and deletion limits and the customer's rights. It satisfies the notice prerequisite in
+[the data flow](proof-selection-data-flow.md#before-activation) once the owner approves the
+wording and it is released; enabling proof selection and reminders in Production is a
+separate step.
+
 Studio technical identifiers, 2026-12-11 — AB#301 **Active**: after the owner saw a
 Joomla-derived placement identifier prominently in the hosted Studio, permanent
 identifiers no longer sit in an always-open bilingual group. An identifier equal to the

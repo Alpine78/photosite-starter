@@ -23,6 +23,11 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
     await expect(page.locator("main time")).toHaveCount(0);
     const notice = page.getByRole("region", { name: copy.noticeTitle });
     for (const text of [copy.selectionNotice, copy.publicAccessNotice, copy.fileRetentionNotice]) await expect(notice).toContainText(text);
+    // The privacy notice is readable before any selection, with the controller from site settings.
+    const privacy = page.getByRole("region", { name: copy.privacyTitle });
+    for (const text of [copy.privacyCollected, copy.privacyPurpose, copy.privacyRecipients, copy.privacyRetention, copy.privacyRights]) await expect(privacy).toContainText(text);
+    await expect(privacy).toContainText(copy.privacyController.split("{controller}")[0]);
+    await expect(privacy).not.toContainText("{");
     // Numbers are permanent references in authored order, gaps and leading zeros included.
     await expect(page.getByRole("main").locator("figcaption")).toHaveText([proof("014"), proof("002")]);
     const images = page.getByRole("main").getByRole("img"); await expect(images).toHaveCount(2);
