@@ -34,7 +34,7 @@ function runtime(dataset: Row[], fresh: unknown = gallery()) {
   const fetch = vi.fn(async (request: SanityQueryRequest) => query(dataset, request.query, request.params));
   const read = vi.fn(async () => fresh);
   const reader = createClientGalleryReader({ config, query: { query: fetch }, documents: { read }, now: () => now });
-  return { fetch, read, run: () => reader.read(handle, "fi", "en") };
+  return { fetch, read, run: (locale = "fi") => reader.read(handle, locale, "en") };
 }
 function native(dataset: Row[], value: unknown = gallery()) {
   const fetch = vi.fn(async (source: string, params?: Readonly<Record<string, unknown>>) => query(dataset, source, params));
@@ -52,6 +52,42 @@ describe("actual GROQ asset and snapshot projections", () => {
     for (const marker of ["source-only-marker", "never-fetch.example", "_rev", "restricted"]) expect(JSON.stringify(view)).not.toContain(marker);
     const studio = native(dataset, document); expect(await studio.run()).toBe(true); expect(studio.fetch).toHaveBeenCalledTimes(2);
     expect(dataset).toEqual(before);
+  });
+  it("uses the requested authored language, keeping the calendar date independent of the deadline", async () => {
+    const description = [
+      { _key: "fi", _type: "localizedText", language: "fi", value: "Kuvia rannikolta.\nMukana myös muotokuvia." },
+      { _key: "en", _type: "localizedText", language: "en", value: "Photographs from the coast.\nPortraits are included." },
+    ];
+    const document = { ...gallery(), title: [description[0], description[1]].map(row => ({ ...row, value: row.language === "fi" ? "Rannikko" : "Coast" })),
+      description, galleryDate: "2024-02-29", availabilityMode: "until", expiryInstant: "2026-10-18T00:00:00Z" };
+    const dataset = [document, asset()];
+    expect(await native(dataset, document).run()).toBe(true);
+    const f = runtime(dataset, document);
+    const dates = { galleryDate: document.galleryDate, availableUntil: document.expiryInstant };
+    expect(await f.run("fi-FI")).toMatchObject({ title: "Rannikko", description: description[0].value, ...dates });
+    expect(await f.run("en-GB")).toMatchObject({ title: "Coast", description: description[1].value, ...dates });
+    const view = await f.run("sv");
+    expect(view).toMatchObject(dates);
+    expect(view).not.toHaveProperty("title");
+    expect(view).not.toHaveProperty("description");
+    const cleared = { ...document, title: [], description: [], galleryDate: null };
+    const after = [cleared, asset()];
+    expect(await native(after, cleared).run()).toBe(true);
+    const clearedView = await runtime(after, cleared).run();
+    expect(clearedView).toMatchObject({ availableUntil: document.expiryInstant, images: [expect.anything()] });
+    for (const field of ["title", "description", "galleryDate"]) expect(clearedView).not.toHaveProperty(field);
+  });
+  it.each([
+    { galleryDate: "2026-02-29" },
+    { galleryDate: "2024-02-29T00:00:00Z" },
+    { description: [{ _key: "fi", _type: "localizedText", language: "fi", value: "x".repeat(2001) }] },
+    { description: [{ _key: "fi", _type: "localizedText", language: "fi", value: "Coast\u0000" }] },
+  ])("rejects malformed authored details in Studio and the customer reader %#", async (fields) => {
+    const document = { ...gallery(), ...fields }, dataset = [document, asset()];
+    const studio = native(dataset, document);
+    expect(await studio.run()).toBe(CLIENT_DELIVERY_ERRORS.structure);
+    expect(studio.fetch).not.toHaveBeenCalled();
+    await expect(runtime(dataset, document).run()).rejects.toBeInstanceOf(ClientGalleryDataError);
   });
   it.each([undefined, false])("keeps absent/false privateOnly eligible: %j", async (flag) => {
     const document = gallery(), dataset = [document, asset(), media(asset()._id, flag)];

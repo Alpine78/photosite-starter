@@ -34,11 +34,13 @@ describe("owner-run ZIP pure approval contract", () => {
     expect(() => attachmentPlan(parseAttachmentInput({ ...base, expectedExistingZip: id, assetId: null }), withOld, null, {})).toThrow("EXISTING_ZIP_MISMATCH");
   });
   it("classifies full readback conservatively including unrelated author changes", () => {
-    const plan = attachmentPlan(parseAttachmentInput(input()), draft(), asset(), {});
-    const after = { ...draft(), _rev: "rev-after", _updatedAt: "new", deliveryZip: zipField(id) };
+    const source = { ...draft(), description: [{ language: "en", value: "Coast" }], galleryDate: "2024-02-29" };
+    const plan = attachmentPlan(parseAttachmentInput(input()), source, asset(), {});
+    const after = { ...source, _rev: "rev-after", _updatedAt: "new", deliveryZip: zipField(id) };
     expect(authoredHash(after)).toBe(plan.expectedPostHash);
     expect(reconcileAttachment(plan, after)).toBe("observed");
-    expect(reconcileAttachment(plan, draft())).toBe("not-observed");
+    expect(reconcileAttachment(plan, source)).toBe("not-observed");
+    expect(reconcileAttachment(plan, { ...after, galleryDate: "2024-03-01" })).toBe("uncertain");
     for (const bad of [null, { ...after, _rev: undefined }, { ...after, _rev: "rev-before" }, { ...after, title: ["concurrent"] }, { ...draft(), _rev: "concurrent" }, { ...after, _id: "drafts.other" }]) expect(reconcileAttachment(plan, bad)).toBe("uncertain");
   });
 });

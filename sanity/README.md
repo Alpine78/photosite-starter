@@ -324,9 +324,12 @@ can forge controls; worker validation and actual role checks remain required. Se
 
 `clientDeliveryGallery` and its embedded `clientDeliveryItem` objects are separate
 from the read-only `legacyDeliveryGallery` / `legacyDeliveryImage` import types.
-The new closed document contains a generated immutable handle, bounded localized
-title/alternative text, an editor-controlled pause flag, explicit finite or
-indefinite page availability and an ordered set of public web-image references.
+The new closed document contains a generated immutable handle, optional localized
+title and plain-text description, an optional date-only `galleryDate`, localized
+alternative text, an editor-controlled pause flag, explicit finite or indefinite
+page availability and an ordered set of public web-image references. The title and
+description allow up to 200 and 2,000 characters per language respectively. The
+gallery date is display content independent of the page deadline (AB#428).
 The standalone Studio's creation resolver suggests an editable six-calendar-month
 UTC deadline from draft creation and starts paused (AB#393); publication does not
 restart it. Existing records, API-created records and proof defaults are unaffected.

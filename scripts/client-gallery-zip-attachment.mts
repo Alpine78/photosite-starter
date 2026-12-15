@@ -56,7 +56,7 @@ export function authoredHash(value: unknown): string {
 export function zipField(assetId: string) { return { _type: "file", asset: { _type: "reference", _ref: assetId } }; }
 export function attachmentPlan(input: AttachmentInput, draftValue: unknown, assetValue: unknown, reports: Readonly<Record<string, unknown>>) {
   const draft = record(draftValue);
-  const allowed = ["_id", "_type", "_rev", "_createdAt", "_updatedAt", "_system", "handle", "title", "available", "availabilityMode", "expiryInstant", "items", "deliveryZip"];
+  const allowed = ["_id", "_type", "_rev", "_createdAt", "_updatedAt", "_system", "handle", "title", "description", "galleryDate", "available", "availabilityMode", "expiryInstant", "items", "deliveryZip"];
   if (draft._id !== `drafts.${input.galleryId}` || draft._type !== "clientDeliveryGallery" || draft._rev !== input.expectedDraftRevision || Object.keys(draft).some(k => !allowed.includes(k)) || Buffer.byteLength(canonicalJson(draft)) > 256 * 1024) return refuseAttachment("STALE_OR_INVALID_DRAFT");
   let old: string | null;
   try { old = parseClientGalleryZipReference(draft.deliveryZip)?.assetId ?? null; } catch { return refuseAttachment("INVALID_EXISTING_ZIP"); }
