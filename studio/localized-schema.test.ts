@@ -14,6 +14,19 @@ describe("compiled Studio presentation projection", () => {
       expect(studioInterfaceText(field?.type.title, locale)).toBe(title);
     }
   });
+  it("shows delivery description and date controls in both Studio languages", () => {
+    const schema = Schema.compile({ name: "editorial", types: defineSchemaTypes({ datasetVisibility: "public", storyRootPaths: ["/stories"] }) });
+    for (const [locale, title, description, date] of [
+      ["fi-FI", "Otsikko", "Kuvaus", "Gallerian päivämäärä"],
+      ["en-US", "Title", "Description", "Gallery date"],
+    ]) {
+      const fields = localizedSchema(schema, locale).get("clientDeliveryGallery")!.fields!;
+      for (const [name, label] of [["title", title], ["description", description], ["galleryDate", date]]) {
+        expect(studioInterfaceText(fields.find(field => field.name === name)?.type.title, locale)).toBe(label);
+      }
+      expect(fields.find(field => field.name === "galleryDate")?.type.jsonType).toBe("string");
+    }
+  });
   it("preserves other SDK/plugin preview functions and their view options", () => {
     const schema = Schema.compile({ name: "plugin", types: [{
       name: "pluginDocument", type: "document", fields: [{ name: "title", type: "string" }],

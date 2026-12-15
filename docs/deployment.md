@@ -1058,9 +1058,9 @@ duration. A requested available page must have a deadline strictly after the
 explicit planning instant; pausing can retain an expired deadline. No-op requests
 are refused. This is an availability check, **not** full content/image eligibility
 validation: the native schema and fresh customer reader retain that responsibility.
-Snapshots may include `deliveryZip`: the complete current value is bound into the
-source digest, but this availability-only plan neither validates the package nor
-copies or changes its reference in the patch.
+Snapshots may include `deliveryZip` and the optional display details from AB#428.
+Their complete values are bound into the source digest. The patch controls page
+availability only.
 
 ```bash
 npm run plan:client-gallery-availability -- plan \

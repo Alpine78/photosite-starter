@@ -24,8 +24,9 @@ export function clientRecord(value: unknown): Record<string, unknown> {
 export function closed(value: Record<string, unknown>, fields: readonly string[]) {
   if (Object.keys(value).some((key) => !fields.includes(key))) invalidClientGallery();
 }
-export function text(value: unknown, max: number): string {
-  if (typeof value !== "string" || value.length > max || !value.trim() || /[\u0000-\u001f\u007f]/u.test(value)) return invalidClientGallery();
+export function text(value: unknown, max: number, multiline = false): string {
+  const controls = multiline ? /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f]/u : /[\u0000-\u001f\u007f]/u;
+  if (typeof value !== "string" || value.length > max || !value.trim() || controls.test(value)) return invalidClientGallery();
   return value;
 }
 export function isClientGalleryHandle(value: unknown): value is string {
@@ -40,13 +41,14 @@ export function key(value: unknown): string {
   return result;
 }
 export type ClientText = Readonly<{ key: string; language: string; value: string }>;
-export function localized(value: unknown, required: boolean, max: number): readonly ClientText[] {
+export function localized(value: unknown, required: boolean, max: number,
+  { allowEmpty = false, multiline = false } = {}): readonly ClientText[] {
   if (value == null && !required) return [];
-  if (!Array.isArray(value) || value.length < 1 || value.length > 20 || Object.keys(value).length !== value.length) return invalidClientGallery();
+  if (!Array.isArray(value) || value.length < (allowEmpty ? 0 : 1) || value.length > 20 || Object.keys(value).length !== value.length) return invalidClientGallery();
   const result: ClientText[] = [], keys = new Set<string>(), languages = new Set<string>();
   for (const item of value) {
     const row = clientRecord(item); closed(row, ["_key", "_type", "language", "value"]);
-    const id = key(row._key), language = text(row.language, 3), content = text(row.value, max);
+    const id = key(row._key), language = text(row.language, 3), content = text(row.value, max, multiline);
     if (row._type !== "localizedText" || !/^[a-z]{2,3}$/u.test(language) || keys.has(id) || languages.has(language)) return invalidClientGallery();
     keys.add(id); languages.add(language); result.push({ key: id, language, value: content });
   }
@@ -83,15 +85,24 @@ function imageItem(value: unknown): ClientGalleryItem {
   return { key: key(row._key), ...image, alt: localized(row.alt, true, 512) };
 }
 export type ParsedClientGallery = Readonly<{
-  id: string; revision: string; handle: string; title: readonly ClientText[]; available: boolean;
+  id: string; revision: string; handle: string; title: readonly ClientText[]; description: readonly ClientText[]; galleryDate?: string; available: boolean;
   availabilityMode: "until" | "indefinite"; expiryInstant?: string; deadline?: number; items: readonly ClientGalleryItem[]; deliveryZip?: ClientGalleryZipReference;
 }>;
+function parseGalleryDate(value: unknown): string | undefined {
+  if (value == null) return undefined;
+  if (typeof value !== "string" || value.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/u.test(value) || value.startsWith("0000")) return invalidClientGallery();
+  const time = Date.parse(value);
+  if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== value) return invalidClientGallery();
+  return value;
+}
 export function parseClientGallery(value: unknown, id: string, handle: string, projected = false): ParsedClientGallery {
   try {
     const row = clientRecord(value);
-    closed(row, ["_id", "_type", "_rev", "_createdAt", "_updatedAt", "_system", "handle", "title", "available", "availabilityMode", "expiryInstant", "items", "deliveryZip"]);
+    closed(row, ["_id", "_type", "_rev", "_createdAt", "_updatedAt", "_system", "handle", "title", "description", "galleryDate", "available", "availabilityMode", "expiryInstant", "items", "deliveryZip"]);
     if (row._id !== id || !isClientDocumentId(id) || row._type !== "clientDeliveryGallery" || !isClientGalleryHandle(handle) || row.handle !== handle || typeof row.available !== "boolean") return invalidClientGallery();
-    const revision = text(row._rev, 128), title = localized(row.title, false, 200);
+    const revision = text(row._rev, 128), title = localized(row.title, false, 200, { allowEmpty: true });
+    const description = localized(row.description, false, 2000, { allowEmpty: true, multiline: true });
+    const galleryDate = parseGalleryDate(row.galleryDate);
     if (!/^[A-Za-z0-9_-]+$/u.test(revision)) return invalidClientGallery();
     if (row.availabilityMode !== "until" && row.availabilityMode !== "indefinite") return invalidClientGallery();
     let expiryInstant: string | undefined, deadline: number | undefined;
@@ -115,7 +126,9 @@ export function parseClientGallery(value: unknown, id: string, handle: string, p
       if (new TextEncoder().encode(JSON.stringify(authored)).byteLength > CLIENT_GALLERY_MAX_DOCUMENT_BYTES) return invalidClientGallery();
     }
     const deliveryZip = parseClientGalleryZipReference(row.deliveryZip);
-    return { ...(deliveryZip === undefined ? {} : { deliveryZip }), id, revision, handle, title, available: row.available, availabilityMode: row.availabilityMode, ...(expiryInstant === undefined ? {} : { expiryInstant, deadline }), items };
+    return { ...(deliveryZip === undefined ? {} : { deliveryZip }), id, revision, handle, title, description,
+      ...(galleryDate === undefined ? {} : { galleryDate }), available: row.available, availabilityMode: row.availabilityMode,
+      ...(expiryInstant === undefined ? {} : { expiryInstant, deadline }), items };
   } catch { return invalidClientGallery(); }
 }
 export function clientGalleryAvailable(gallery: ParsedClientGallery, now: number): boolean {

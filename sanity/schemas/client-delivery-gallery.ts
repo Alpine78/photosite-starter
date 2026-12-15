@@ -24,6 +24,11 @@ export function isClientDeliveryInstant(value: unknown): value is string {
   const canonical = new Date(time).toISOString();
   return value === canonical || value === canonical.replace(".000Z", "Z");
 }
+function isGalleryDate(value: unknown): value is string {
+  if (typeof value !== "string" || value.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/u.test(value) || value.startsWith("0000")) return false;
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
+}
 function assetReference(item: unknown): string | undefined {
   if (!record(item) || !closed(item, ["_key", "_type", "mediaType", "image", "alt"]) ||
     item._type !== "clientDeliveryItem" || !key(item._key) || item.mediaType !== "image" ||
@@ -85,9 +90,12 @@ function parseClientGalleryZipAsset(value: unknown, assetId: string): { assetId:
 export async function validateClientDeliveryGallery(value: unknown, context: SchemaValidationContext): Promise<true | string> {
   try {
     if (record(value) && typeof value._id === "string" && value._id.startsWith("versions.")) return "Client and proof galleries must be published with their own publication action, outside Content Releases and scheduled drafts.";
-    if (!record(value) || !closed(value, ["_id", "_type", "_rev", "_createdAt", "_updatedAt", "_system", "handle", "title", "available", "availabilityMode", "expiryInstant", "items", "deliveryZip"]) ||
+    if (!record(value) || !closed(value, ["_id", "_type", "_rev", "_createdAt", "_updatedAt", "_system", "handle", "title", "description", "galleryDate", "available", "availabilityMode", "expiryInstant", "items", "deliveryZip"]) ||
       value._type !== "clientDeliveryGallery" || typeof value.available !== "boolean" ||
-      !localized(value.title, false, 200) || !Array.isArray(value.items) || value.items.length < 1 ||
+      !localized(value.title, false, 200, { allowEmpty: true }) ||
+      !localized(value.description, false, 2000, { allowEmpty: true, multiline: true }) ||
+      (value.galleryDate != null && !isGalleryDate(value.galleryDate)) ||
+      !Array.isArray(value.items) || value.items.length < 1 ||
       value.items.length > CLIENT_DELIVERY_MAX_ITEMS || Object.keys(value.items).length !== value.items.length) return CLIENT_DELIVERY_ERRORS.structure;
     if ((value.availabilityMode !== "until" && value.availabilityMode !== "indefinite") ||
       (value.availabilityMode === "until" ? !isClientDeliveryInstant(value.expiryInstant) : value.expiryInstant != null)) return CLIENT_DELIVERY_ERRORS.structure;
@@ -153,6 +161,10 @@ export const clientDeliveryGalleryType: SchemaTypeDefinition = {
   description: "Unlisted public delivery in Sanity. Do not enter customer contact details. Direct file URLs remain public after the page closes.",
   fields: [
     { name: "title", title: "Title", type: "array", of: [{ type: "localizedText" }], validation: (rule) => rule.max(20) },
+    { name: "description", title: "Description", type: "array", of: [{ type: "localizedText" }], validation: (rule) => rule.max(20),
+      description: "Optional public text for the customer, up to 2,000 characters per language." },
+    { name: "galleryDate", title: "Gallery date", type: "date",
+      description: "Optional date shown to the customer, for example the shoot date." },
     { name: "available", title: "Available to link holders", type: "boolean", initialValue: false,
       description: "Pause or enable the page, then publish the change. Native unpublished documents are always unavailable.", validation: (rule) => rule.required() },
     { name: "availabilityMode", title: "Page availability", type: "string", options: { list: [{ title: "Until a deadline", value: "until" }, { title: "Explicitly indefinite", value: "indefinite" }] }, validation: (rule) => rule.required() },

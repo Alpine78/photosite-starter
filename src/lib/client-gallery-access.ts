@@ -33,10 +33,21 @@ export async function getClientGallery(handle: string, language: string): Promis
     if (handle === "9".repeat(32)) throw new Error("Synthetic client gallery failure");
     if (![CLIENT_GALLERY_FIXTURE_HANDLE, CLIENT_GALLERY_DEADLINE_FIXTURE_HANDLE, CLIENT_GALLERY_CAPACITY_FIXTURE_HANDLE, CLIENT_GALLERY_ZIP_FIXTURE_HANDLE].includes(handle)) return undefined;
     const finnish = language.toLowerCase().split("-")[0] === "fi";
-    const gallery: ClientGalleryView = { kind: "web", ...(handle === CLIENT_GALLERY_ZIP_FIXTURE_HANDLE ? { zipUrl: ZIP_FIXTURE_URL } : {}), ...(handle === CLIENT_GALLERY_DEADLINE_FIXTURE_HANDLE ? { availableUntil: CLIENT_GALLERY_DEADLINE_FIXTURE_INSTANT } : {}), title: finnish ? "Piilotettu toimitus" : "Unlisted delivery", images: [
-      { itemId: "client-coast", mediaId: "client-coast", src: "/gallery/coastal-landscape.1683eecb7e65.webp", width: 1536, height: 1024, alt: finnish ? "Rantakallio ja tyyni meri" : "Rocky shoreline beside calm water", enquiryAllowed: false },
-      { itemId: "client-portrait", mediaId: "client-portrait", src: "/gallery/layout-portrait.682a067b563a.webp", width: 256, height: 2048, alt: finnish ? "Geometrinen muotokuva" : "Geometric portrait", enquiryAllowed: false },
-    ] };
+    const gallery: ClientGalleryView = {
+      kind: "web",
+      ...(handle === CLIENT_GALLERY_ZIP_FIXTURE_HANDLE
+        ? { zipUrl: ZIP_FIXTURE_URL }
+        : { title: finnish ? "Piilotettu toimitus" : "Unlisted delivery" }),
+      ...(handle === CLIENT_GALLERY_DEADLINE_FIXTURE_HANDLE ? {
+        availableUntil: CLIENT_GALLERY_DEADLINE_FIXTURE_INSTANT,
+        galleryDate: "2024-02-29",
+        description: finnish ? "Kuvia rannikolta.\nMukana myös muotokuvia." : "Photographs from the coast.\nPortraits are included.",
+      } : {}),
+      images: [
+        { itemId: "client-coast", mediaId: "client-coast", src: "/gallery/coastal-landscape.1683eecb7e65.webp", width: 1536, height: 1024, alt: finnish ? "Rantakallio ja tyyni meri" : "Rocky shoreline beside calm water", enquiryAllowed: false },
+        { itemId: "client-portrait", mediaId: "client-portrait", src: "/gallery/layout-portrait.682a067b563a.webp", width: 256, height: 2048, alt: finnish ? "Geometrinen muotokuva" : "Geometric portrait", enquiryAllowed: false },
+      ],
+    };
     return handle !== CLIENT_GALLERY_CAPACITY_FIXTURE_HANDLE ? gallery : {
       ...gallery,
       images: Array.from({ length: CLIENT_GALLERY_MAX_ITEMS }, (_, index) => {

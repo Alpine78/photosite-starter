@@ -20,8 +20,9 @@ export const CLIENT_GALLERY_MISS_CAPACITY = 128;
 export const CLIENT_GALLERY_QUERY = `*[_type in ["clientDeliveryGallery", "legacyDeliveryGallery"] && handle == $handle][0...2]{
   _id, _type,
   "document": {_id, _type, _rev, handle, available, availabilityMode, expiryInstant,
-    deliveryZip,
+    deliveryZip, galleryDate,
     "title": title[0...21]{_key, _type, language, value},
+    "description": description[0...21]{_key, _type, language, value},
     "items": items[0...257]{_key, _type, mediaType,
       image{_type, asset{_type, _ref}, crop, hotspot},
       "alt": alt[0...21]{_key, _type, language, value}}},
@@ -126,11 +127,14 @@ export function createClientGalleryReader(settings: {
             if (!clientGalleryAvailable(current, now())) return undefined;
           }
           const title = clientGalleryText(current.title, language);
+          const description = clientGalleryText(current.description, language);
           return {
             kind: "web",
             ...(zipUrl === undefined ? {} : { zipUrl }),
             ...(current.expiryInstant === undefined ? {} : { availableUntil: current.expiryInstant }),
             ...(title === undefined ? {} : { title }),
+            ...(description === undefined ? {} : { description }),
+            ...(current.galleryDate === undefined ? {} : { galleryDate: current.galleryDate }),
             images: current.items.map((item) => ({
               itemId: item.key,
               // Opaque gallery-local media identity; repeated sources keep one alias.

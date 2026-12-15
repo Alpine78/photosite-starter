@@ -35,6 +35,12 @@ describe("offline Sanity availability planning", () => {
       expect(() => verify(bytes(result), bytes({ ...source, deliveryZip: null }), result.planSha256, at)).toThrow("PLAN_OR_SOURCE_CHANGED");
     }
   });
+  it("binds display details in the snapshot without putting them in the availability patch", () => {
+    const source = { ...snapshot(), description: [{ language: "en", value: "Coast" }], galleryDate: "2024-02-29" };
+    const result = plan(bytes(source), bytes(enable), at);
+    expect(result.patch).toEqual({ id: source._id, ifRevisionID: source._rev, set: enable, unset: ["expiryInstant"] });
+    expect(() => verify(bytes(result), bytes({ ...source, galleryDate: "2024-03-01" }), result.planSha256, at)).toThrow("PLAN_OR_SOURCE_CHANGED");
+  });
   it("uses an exclusive deadline and allows pausing an already expired published page", () => {
     const until = { available: true, availabilityMode: "until", expiryInstant: "2026-10-17T00:00:01Z" };
     const result = plan(bytes(snapshot()), bytes(until), at);

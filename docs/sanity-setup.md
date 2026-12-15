@@ -836,6 +836,9 @@ list for new `clientDeliveryGallery` documents and their embedded
 no S3/PostgreSQL or custom site-administrator login is required. See the
 [schema contract](../sanity/README.md#ongoing-unlisted-client-delivery-ab302) and
 [editor workflow](../studio/README.md#ongoing-client-galleries-ab302--ab145).
+AB#428 adds optional public descriptions and gallery dates alongside the existing
+optional title. Deploy the updated site reader before publishing these fields from
+the updated Studio. Earlier readers reject the extended document shape.
 New delivery documents created in Studio suggest an editable six-calendar-month UTC
 deadline from creation and remain paused (AB#393). Review it before publication;
 publishing never restarts it. Existing/legacy records and indefinite proof defaults are
