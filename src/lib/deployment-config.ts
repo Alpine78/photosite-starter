@@ -197,6 +197,14 @@ export type BuiltInLabels = {
   readonly proofGallery: {
     readonly title: string; readonly unavailable: string; readonly reference: string; readonly deadline: string;
     readonly noticeTitle: string; readonly publicAccessNotice: string; readonly fileRetentionNotice: string; readonly selectionNotice: string;
+    /**
+     * The proof page's privacy notice (ADR-0038 "Before activation"). `privacyController`
+     * takes `{controller}` and `{email}` from SiteSettings; without both the page shows
+     * `privacyControllerFallback` instead of a half-filled sentence.
+     */
+    readonly privacyTitle: string; readonly privacyController: string; readonly privacyControllerFallback: string;
+    readonly privacyCollected: string; readonly privacyPurpose: string; readonly privacyRecipients: string;
+    readonly privacyRetention: string; readonly privacyRights: string;
   };
   readonly contact: {
     /**
@@ -678,6 +686,14 @@ const englishLabels = {
     publicAccessNotice: "This proof gallery and its images are publicly accessible without signing in. The link can be shared. Gallery information, image references and proof numbers can also be read from the public dataset; exclusion from listings and search engines does not restrict access.",
     fileRetentionNotice: "Closing or expiring the page does not revoke direct image links or remove downloaded or cached copies. Contact the website owner to request removal; immediate removal from every cache or recipient’s copies cannot be promised.",
     selectionNotice: "Each proof keeps its number permanently. Proofs are selected through the personal selection link from the photographer; without it this page shows the proofs only.",
+    privacyTitle: "Privacy",
+    privacyController: "The controller is {controller}. For privacy questions and requests, contact {email}.",
+    privacyControllerFallback: "The controller is the photographer who runs this website. Send privacy questions and requests through the contact details on this website.",
+    privacyCollected: "When you select proofs with your personal selection link, your selected proof numbers are stored, and for each confirmed selection its time, the prices that applied and the selected images’ original file names. If the photographer turns on reminders, your email address and language are stored to send them. This page sets no cookies and uses no tracking; the hosting service processes technical request data such as your IP address.",
+    privacyPurpose: "Your selection and the reminders are used to carry out the photography service agreed with you: to record your choice, to notify the photographer and to remind you of an unfinished selection. Technical request data is processed on the basis of a legitimate interest in operating and protecting the website. The information is not used for marketing or profiling.",
+    privacyRecipients: "The information is stored in Sanity, the website’s content service; Vercel hosts the website; and Resend sends the photographer’s notification and the reminders by email. Some of these providers process data outside the EU, including in the United States. You can ask the controller for further information about the applicable transfer safeguards.",
+    privacyRetention: "Your selection and its confirmations are kept until the proof gallery is deleted: the photographer deletes it when publishing the delivery gallery that replaces it, or separately. Closing or expiring this page does not delete them. Your email address is removed when reminders are switched off or you stop them with the link in a reminder; confirming a selection stops the reminders but does not remove the address. Emails already sent cannot be withdrawn, and the providers’ history and backups follow their own retention periods.",
+    privacyRights: "You may request access to your data, correction of inaccurate data and deletion and, where applicable, restriction of processing, object to processing or request the transfer of your data. Send requests to the controller. Stopping the reminders is not a deletion request. You have the right to lodge a complaint with the data protection authority.",
   },
   legacyGallery: {
     title: "Your gallery", unavailable: "This gallery is unavailable.", download: "Download all photographs (ZIP)",
@@ -992,6 +1008,14 @@ const finnishLabels = {
     publicAccessNotice: "Tämä vedosgalleria ja sen kuvat ovat julkisesti saatavilla ilman kirjautumista. Linkin voi välittää toiselle. Gallerian tiedot, kuvaviittaukset ja vedosnumerot ovat luettavissa myös julkisesta aineistosta; piilottaminen listauksista ja hakukoneilta ei rajoita pääsyä.",
     fileRetentionNotice: "Sivun sulkeminen tai vanheneminen ei estä suorien kuvalinkkien käyttöä eikä poista ladattuja tai välimuistiin tallennettuja kopioita. Voit pyytää poistamista sivuston omistajalta; välitöntä poistumista kaikista välimuisteista tai vastaanottajien kopioista ei voida luvata.",
     selectionNotice: "Jokainen vedos säilyttää numeronsa pysyvästi. Vedokset valitaan valokuvaajalta saadun henkilökohtaisen valintalinkin kautta; ilman sitä sivu näyttää vain vedokset.",
+    privacyTitle: "Tietosuoja",
+    privacyController: "Rekisterinpitäjä on {controller}. Tietosuojaa koskevat kysymykset ja pyynnöt: {email}.",
+    privacyControllerFallback: "Rekisterinpitäjä on tätä sivustoa ylläpitävä valokuvaaja. Lähetä tietosuojaa koskevat kysymykset ja pyynnöt sivuston yhteystietojen kautta.",
+    privacyCollected: "Kun valitset vedoksia henkilökohtaisella valintalinkilläsi, valitsemiesi vedosten numerot tallennetaan, ja jokaisesta vahvistetusta valinnasta sen ajankohta, silloin voimassa olleet hinnat ja valittujen kuvien alkuperäiset tiedostonimet. Jos valokuvaaja ottaa muistutukset käyttöön, sähköpostiosoitteesi ja kielesi tallennetaan niiden lähettämistä varten. Sivu ei käytä evästeitä eikä seurantaa; verkkopalvelun tarjoaja käsittelee pyyntöjen teknisiä tietoja, kuten IP-osoitteen.",
+    privacyPurpose: "Valintaa ja muistutuksia käytetään kanssasi sovitun kuvauspalvelun toteuttamiseen: valintasi tallentamiseen, valokuvaajalle ilmoittamiseen ja keskeneräisestä valinnasta muistuttamiseen. Pyyntöjen teknisiä tietoja käsitellään oikeutetun edun perusteella sivuston toiminnan ja suojaamisen vuoksi. Tietoja ei käytetä markkinointiin eikä profilointiin.",
+    privacyRecipients: "Tiedot tallennetaan sivuston sisällönhallintapalveluun Sanityyn, Vercel ylläpitää sivustoa ja Resend lähettää valokuvaajalle menevän ilmoituksen ja muistutukset sähköpostina. Osa palveluntarjoajista käsittelee tietoja EU:n ulkopuolella, myös Yhdysvalloissa. Lisätietoja sovellettavista siirtosuojista saa rekisterinpitäjältä.",
+    privacyRetention: "Valinta ja sen vahvistukset säilytetään, kunnes vedosgalleria poistetaan: valokuvaaja poistaa sen julkaistessaan sen korvaavan toimitusgallerian tai erikseen. Sivun sulkeminen tai vanheneminen ei poista tietoja. Sähköpostiosoitteesi poistetaan, kun muistutukset kytketään pois tai lopetat ne muistutuksen linkistä; valinnan vahvistaminen lopettaa muistutukset mutta ei poista osoitetta. Jo lähetettyjä viestejä ei voi perua, ja palveluntarjoajien historiatietoihin ja varmuuskopioihin sovelletaan niiden omia säilytysaikoja.",
+    privacyRights: "Voit pyytää pääsyä tietoihisi, virheellisten tietojen korjaamista ja tietojen poistamista sekä soveltuvissa tilanteissa käsittelyn rajoittamista, vastustaa käsittelyä tai pyytää tietojen siirtämistä. Lähetä pyyntö rekisterinpitäjälle. Muistutusten lopettaminen ei ole poistopyyntö. Sinulla on oikeus tehdä valitus tietosuojavaltuutetulle.",
   },
   legacyGallery: {
     title: "Galleriasi", unavailable: "Galleria ei ole saatavilla.", download: "Lataa kaikki kuvat (ZIP)",
