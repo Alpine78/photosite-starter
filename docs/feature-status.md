@@ -10,6 +10,14 @@ and deletion limits and the customer's rights. It satisfies the notice prerequis
 [the data flow](proof-selection-data-flow.md#before-activation) once the owner approves the
 wording and it is released; enabling proof selection and reminders in Production is a
 separate step.
+Scriptless theme ground flake, 2026-12-14 — AB#377 **Active**: CI run 1735 (PR #695)
+failed the desktop Chromium journey "without JavaScript, with a dark choice stored by an
+earlier visit" twice. Both attempts read the body ground as `rgba(0, 0, 0, 0)` instead of the light palette.
+Without scripts, nothing makes `DOMContentLoaded` wait for the stylesheet, so the
+journey measured before the palette applied. It now navigates with `waitUntil: "load"`,
+which waits for the stylesheet. The expected colours are unchanged. The held-script
+journey keeps `domcontentloaded`, because its load event cannot fire while the bundles
+are held. The fixed journey passed 10 repeats on both projects, without retries.
 
 Studio technical identifiers, 2026-12-11 — AB#301 **Active**: after the owner saw a
 Joomla-derived placement identifier prominently in the hosted Studio, permanent
