@@ -2,6 +2,32 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Client gallery Production activation, 2026-12-13 — AB#29/130/392/395 **Active**: at
+the owner's request, Production now sets `CLIENT_GALLERY_ADAPTER=sanity`,
+`PROOF_GALLERY_ADAPTER=sanity`, proof publication from the hosted Studio and
+`CLIENT_GALLERY_CLEANUP=enabled`, with a new dedicated Editor robot token for the cleanup
+worker (ADR-0040) and a new `CRON_SECRET` and selection-key secret. The scripted release
+promoted `730cea0` as `dpl_EaTDMopop3QZm199KskyA9BW595b`; before promotion the candidate
+answered 200 for a retained gallery, 404 for unknown delivery and proof handles, 401 for
+the unauthenticated cleanup route and 404 for the disabled reminder route. The hosted
+Studio was redeployed with proof galleries and cleanup enrollment. Proof selection and
+reminders stay off until the customer-facing privacy text covers them. The owner decided
+not to add human Editor accounts, because each is a billable Sanity seat; robot tokens are
+not. The first scheduled Production run on 2026-12-14 at 07:00 UTC logged `status: idle`
+with zero galleries examined and nothing deleted: the route, token and schedule work, and
+no gallery is enrolled yet. A synthetic delivery gallery with a short deadline,
+published from the Studio, is the first hosted check of an actual deletion.
+
+Retained gallery integrity and capacity, 2026-12-13 — AB#250 **Active**: an anonymous
+read-only check found all 21 galleries, 1,792 placements and 12 ZIPs consistent in
+Production. Each of the 1,804 files downloaded whole from the CDN matched its asset
+document's length and SHA-1, and the 12 whole-ZIP links answer as attachments. Sanity's
+byte totals equal the source totals recorded in ADR-0028 before the import. All routes
+carry the response policy; the gallery whose deadline passed on 2026-11-28 answers 404,
+and its files stay public by ADR-0028's accepted limit. Stored assets total about
+12.1 GB of the plan's 100 GB. The original sources were not available locally, so files
+were not compared one by one with them. See the
+[dated record](audits/ab250-integrity-capacity-2026-12-13.md).
 Proof page privacy notice, 2026-12-14 — AB#130 **Active**: at the owner's request the
 proof page shows a Finnish and English privacy section before any selection. It names the
 controller and contact from site settings, the stored selection and reminder data, the
