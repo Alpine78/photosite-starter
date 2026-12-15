@@ -937,7 +937,7 @@ deadline, leaving a 15-second safety margin; otherwise it counts the gallery as 
 without writing the step, allowing a later run to claim it. Claimed work always finishes.
 Every reminder links to the customer's stop page
 (`/client-proof/<handle>/reminders`). Before activation the privacy notice must name the
-reminder. With manual production releases, a schedule change takes effect only with the
+reminder; the proof page's own **Privacy** section does (AB#130, 2026-12-14). With manual production releases, a schedule change takes effect only with the
 next release.
 
 **Current replacement runtime (ADR-0038 owner answer 5).** A proof gallery's

@@ -28,6 +28,14 @@ and its files stay public by ADR-0028's accepted limit. Stored assets total abou
 12.1 GB of the plan's 100 GB. The original sources were not available locally, so files
 were not compared one by one with them. See the
 [dated record](audits/ab250-integrity-capacity-2026-12-13.md).
+Proof page privacy notice, 2026-12-14 — AB#130 **Active**: at the owner's request the
+proof page shows a Finnish and English privacy section before any selection. It names the
+controller and contact from site settings, the stored selection and reminder data, the
+purposes and bases, Sanity, Vercel and Resend with processing outside the EU, retention
+and deletion limits and the customer's rights. It satisfies the notice prerequisite in
+[the data flow](proof-selection-data-flow.md#before-activation) once the owner approves the
+wording and it is released; enabling proof selection and reminders in Production is a
+separate step.
 Scriptless theme ground flake, 2026-12-14 — AB#377 **Active**: CI run 1735 (PR #695)
 failed the desktop Chromium journey "without JavaScript, with a dark choice stored by an
 earlier visit" twice. Both attempts read the body ground as `rgba(0, 0, 0, 0)` instead of the light palette.
