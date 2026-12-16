@@ -6,6 +6,11 @@ Expired `zod` audit acceptance removed, 2026-12-16 — AB#430 **Active**: the da
 `scripts/npm-audit-accepted-advisories.json` is gone and the file lists no exception. A
 recurring `zod` finding now fails the scheduled audit, and a test pins that. See
 [dependency security](dependency-security.md#2026-12-15-tar-8-vercel-cli-69-and-studio-skills-clear-the-scheduled-audit-ab429).
+Dependency audit, 2026-12-16 — AB#431 **Active**: two advisories published that day turned
+the root audit red again, `semver` (GHSA-rfgr-cjwv-66j6) and a critical dev-server issue in
+`vite` (GHSA-p4f5-76q4-ffq7). A lockfile update, two exact `semver` overrides and
+`vite` 8.4.4 clear them with no exception; both trees report `gate=0`. See
+[dependency security](dependency-security.md#2026-12-16-semver-and-vite-advisories-clear-the-scheduled-audit-again-ab431).
 Dependency audit remediation, 2026-12-15 — AB#429 **Closed** (AB#160 stays the process
 item): the scheduled audit, red since 2026-12-11, is clean for the root and Studio trees
 (`capture:audit` gate=0). `tar` 8.1.9 and a single `tar` override, Vercel CLI 69.2.0 and
