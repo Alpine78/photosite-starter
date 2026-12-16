@@ -64,6 +64,11 @@ MIT, 3 Apache-2.0 and one BlueOak-1.0.0 (`@isaacs/nonrecursive-glob-match`, perm
 `vercel build` passed. None reaches the browser bundle or a clone's shipped output. See
 [dependency security](dependency-security.md#2026-11-03-vercel-cli-and-tooling-advisories-ab160).
 
+**Amended 2026-12-16 (AB#431):** two exact `semver` overrides (6.3.1 → 6.3.2 and 7.5.4 →
+7.8.6) and the development-only `vite` 8.3.5 → 8.4.4 with its `rolldown` 1.2.15 → 1.5.1
+add no package family. See
+[dependency security](dependency-security.md#2026-12-16-semver-and-vite-advisories-clear-the-scheduled-audit-again-ab431).
+
 **Amended 2026-12-15 (AB#429):** Vercel CLI 69.2.0 adds no package family to the
 lockfile and removes 15. Its platform binary `@vercel/vc-native-linux-x64` (Apache-2.0,
 about 185 MB unpacked) was already a lockfile entry. It is development tooling, never

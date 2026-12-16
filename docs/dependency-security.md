@@ -140,6 +140,24 @@ changed during this check. This procedure is defined but has not been verified
 as completed. Until receipt is evidenced, AC1's delivery requirement, AC2's
 maintainer-visibility requirement and AC4's notification step remain open.
 
+### 2026-12-16 semver and vite advisories clear the scheduled audit again (AB#431)
+
+The scheduled audit went red again on 2026-12-16 for the root tree only (the Studio tree
+stayed clean), on two advisories published that day. Neither reaches the production tree.
+
+| Advisory | Package and range | Reached through | Fix |
+| --- | --- | --- | --- |
+| [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) (moderate, ReDoS in range parsing) | `semver` 6.0.0–6.3.1 and 7.0.0–7.8.5 | `eslint-plugin-import`, `@babel/*`, `@vercel/redwood` (6.3.1); `@vercel/fun` pins 7.5.4 exactly; `is-bun-module`, `sharp` and the typescript-eslint chain (7.7.3, 7.8.5) | patched in 6.3.2 and 7.8.6 |
+| [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7) (critical, remote code execution through the network-exposed dev server) | `vite` 8.3.0–8.3.6 | Vitest's own toolchain (development-only; whether the test runner ever exposes a dev server was not analysed, the version is simply patched) | patched in 8.3.7 |
+
+The in-range copies moved with `npm update`, and two exact overrides cover the pins that
+a range update cannot reach: `semver@6.3.1` → 6.3.2 and `semver@7.5.4` → 7.8.6 (the
+latter is the `@vercel/fun` pin, an optional Vercel CLI dependency). `vite` 8.3.5 →
+8.4.4 also moves its `rolldown` 1.2.15 → 1.5.1 and platform bindings. No exception was
+added, and `scripts/npm-audit-accepted-advisories.json` still lists none. Root and Studio
+`capture:audit` report `clean; gate=0`; lint, `tsc`, all 9042 unit tests and the
+production build pass.
+
 ### 2026-12-15 tar 8, Vercel CLI 69 and Studio `skills` clear the scheduled audit (AB#429)
 
 The scheduled audit on main has failed since 2026-12-11. It reported 13 high findings in the
