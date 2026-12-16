@@ -153,9 +153,10 @@ them without an exception:
   left the lockfile and none was added.
 - **Vercel CLI 65.17.0 → 69.2.0**, the first release whose `@vercel/*` packages no longer
   pin `zod` 3.22.4. That clears GHSA-mrhx-c7xc-m3w5, so the dated acceptance in
-  `scripts/npm-audit-accepted-advisories.json` (expired 2026-11-19) now matches nothing.
-  The entry is left in place because `scripts/npm-audit-acceptance.test.mts` reads the
-  committed file; removing it with its tests is a separate cleanup.
+  `scripts/npm-audit-accepted-advisories.json` (expired 2026-11-19) matched nothing.
+  AB#430 removed that entry on 2026-12-16 and replaced the two tests that asserted it with
+  one that keeps a recurring `zod` finding uncovered; the file now lists no exception and
+  the parser and evaluator stay tested through synthetic fixtures.
 - **Studio:** `skills` 1.10.1 → 1.11.0 inside the existing `@sanity/cli` range. Its `tar`
   is now 8.1.9 and `sanity` itself stays 6.18.0. The lockfile only.
 - **`scripts/cms-recovery-files.mts`** is ported from the `tar` 7 `Parser` event API to

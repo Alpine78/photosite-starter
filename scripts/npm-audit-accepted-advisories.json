@@ -1,46 +1,4 @@
 {
   "schemaVersion": 1,
-  "accepted": [
-    {
-      "target": "root",
-      "advisorySource": 1243066,
-      "ghsa": "GHSA-mrhx-c7xc-m3w5",
-      "workItem": "AB#160",
-      "expiresOn": "2026-11-19",
-      "maxSeverity": "high",
-      "reason": "zod 3.22.4 is pinned exactly by four @vercel packages inside Vercel CLI 65.10.0, and a new zod major would break them. Reached only by the CLI on the operator's machine and in the release job, on the CLI's own and the provider's data; no public request reaches it. Owner accepted 2026-11-03 until the 2026-11-19 review (docs/security-privacy-review.md, AB#160).",
-      "affected": {
-        "@vercel/backends": [
-          "node_modules/@vercel/backends"
-        ],
-        "@vercel/cervel": [
-          "node_modules/@vercel/cervel"
-        ],
-        "@vercel/cli-support": [
-          "node_modules/@vercel/cli-support"
-        ],
-        "@vercel/express": [
-          "node_modules/@vercel/express"
-        ],
-        "@vercel/hono": [
-          "node_modules/@vercel/hono"
-        ],
-        "@vercel/python": [
-          "node_modules/@vercel/python"
-        ],
-        "@vercel/python-analysis": [
-          "node_modules/@vercel/python-analysis"
-        ],
-        "vercel": [
-          "node_modules/vercel"
-        ],
-        "zod": [
-          "node_modules/@vercel/backends/node_modules/zod",
-          "node_modules/@vercel/express/node_modules/zod",
-          "node_modules/@vercel/hono/node_modules/zod",
-          "node_modules/@vercel/python-analysis/node_modules/zod"
-        ]
-      }
-    }
-  ]
+  "accepted": []
 }
