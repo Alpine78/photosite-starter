@@ -16,10 +16,9 @@ const findings = [entry("dep", "node_modules/dep", [100]), entry("top", "node_mo
 const before = new Date("2026-11-18T23:59:59.999Z");
 
 describe("parseAcceptedAdvisories (AB#380)", () => {
-  it("reads the committed exceptions file", () => {
+  it("reads the committed exceptions file, which lists no exception since AB#430", () => {
     const committed = parseAcceptedAdvisories(JSON.parse(readFileSync(new URL("./npm-audit-accepted-advisories.json", import.meta.url), "utf8")));
-    expect(committed).toHaveLength(1);
-    expect(committed[0]).toMatchObject({ target: "root", ghsa: "GHSA-mrhx-c7xc-m3w5", expiresOn: "2026-11-19" });
+    expect(committed).toEqual([]);
   });
 
   it("no longer accepts the sprintf-js and minimatch findings, which npm audit stopped reporting (AB#160)", () => {
@@ -29,17 +28,15 @@ describe("parseAcceptedAdvisories (AB#380)", () => {
     expect(evaluateAcceptance("root", [entry("minimatch", "node_modules/minimatch", [1244012], "moderate", "GHSA-g3hv-75wg-m249")], committed, at).uncovered).toEqual(["minimatch"]);
   });
 
-  it("covers the reviewed root tooling chains until the review date, and nothing wider", () => {
+  it("leaves a recurring zod finding uncovered now that its acceptance is removed (AB#430)", () => {
     const committed = parseAcceptedAdvisories(JSON.parse(readFileSync(new URL("./npm-audit-accepted-advisories.json", import.meta.url), "utf8")));
     const zodPaths = ["backends", "express", "hono", "python-analysis"].map((name) => `node_modules/@vercel/${name}/node_modules/zod`);
-    const zod = (paths: string[]): TriagedEntry => ({ name: "zod", severity: "high",
-      directAdvisories: [{ source: 1243066, ghsa: "GHSA-mrhx-c7xc-m3w5" }], nodes: paths.map((path) => ({ path })) });
-    const chain = [zod(zodPaths), entry("vercel", "node_modules/vercel", [], "high")];
-    const at = new Date("2026-11-03T20:00:00Z");
-    expect(evaluateAcceptance("root", chain, committed, at)).toMatchObject({ allAccepted: true, uncovered: [] });
-    expect(evaluateAcceptance("root", chain, committed, new Date("2026-11-19T00:00:00Z")).allAccepted).toBe(false);
-    expect(evaluateAcceptance("studio", chain, committed, at).allAccepted).toBe(false);
-    expect(evaluateAcceptance("root", [zod([...zodPaths, "node_modules/zod"])], committed, at).uncovered).toEqual(["zod"]);
+    const zod: TriagedEntry = { name: "zod", severity: "high",
+      directAdvisories: [{ source: 1243066, ghsa: "GHSA-mrhx-c7xc-m3w5" }], nodes: zodPaths.map((path) => ({ path })) };
+    const chain = [zod, entry("vercel", "node_modules/vercel", [], "high")];
+    for (const at of [new Date("2026-11-03T20:00:00Z"), new Date("2026-12-16T12:00:00Z")]) {
+      expect(evaluateAcceptance("root", chain, committed, at)).toMatchObject({ allAccepted: false, uncovered: ["vercel", "zod"] });
+    }
   });
 
   it.each([
