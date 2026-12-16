@@ -330,6 +330,13 @@ legacy import types. No S3/PostgreSQL account, custom administrator credential o
 additional dependency is needed. Publishing permissions still depend on the
 project's actual role configuration; no live role/editor workflow is verified here.
 
+Use **Title / Otsikko**, **Description / Kuvaus** and **Gallery date / Gallerian
+päivämäärä** to add context above the customer’s photographs (AB#428). Each field
+is optional. Enter title and description separately for each language you want
+to display. The date can be the shoot date and appears separately from the page
+deadline. Publish these fields after deploying a customer-page reader that supports
+them. The details are public in Sanity, so use wording suitable for sharing.
+
 For a new document:
 
 1. Keep the automatically generated, read-only link identifier. Do not put

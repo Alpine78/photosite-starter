@@ -72,6 +72,8 @@ before obtaining its revision and planning attachment. The operator checks the
 closed document type/keys, size, ID, revision and old ZIP reference. It allows
 incomplete ordinary draft fields and does not establish ordinary draft readiness
 or approve publication; the normal Studio publication validator remains required.
+The optional title, description and gallery date are bound into the draft hash
+and preserved during attachment, replacement and detachment.
 
 For an addition, `expectedExistingZip` must be `null` and the draft must have no
 ZIP. For deliberate replacement, give the exact old canonical file ID. A mismatch

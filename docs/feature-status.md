@@ -9,6 +9,15 @@ the Studio's `skills` 1.11.0 do it, and `scripts/cms-recovery-files.mts` moves t
 `Parser`, reading gzip itself so a bad trailer is still refused, with three new tests. Not yet run: a Preview deployment and a
 Production release on Vercel CLI 69.2.0. See
 [dependency security](dependency-security.md#2026-12-15-tar-8-vercel-cli-69-and-studio-skills-clear-the-scheduled-audit-ab429).
+Client delivery gallery details, 2026-12-15 — AB#428 **Active**: Studio accepts an
+optional localized description and an optional calendar date alongside the existing
+optional localized title. The customer page selects authored text for its current
+language, uses the localized generic heading when needed and displays the gallery date
+separately from the page deadline. Existing galleries need no migration. The offline
+availability planner and ZIP attachment workflow accept and preserve the display fields.
+Studio schema checks and synthetic FI/EN browser journeys passed in Chromium and WebKit.
+The [Studio workflow](../studio/README.md#ongoing-client-galleries-ab302--ab145) records
+the release order and which details are public. Hosted verification remains open.
 
 Client gallery Production activation, 2026-12-13 — AB#29/130/392/395 **Active**: at
 the owner's request, Production now sets `CLIENT_GALLERY_ADAPTER=sanity`,

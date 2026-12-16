@@ -6,8 +6,10 @@ import { openLightbox, presentedImage } from "./support/lightbox";
 const route = `/client-gallery/${"6".repeat(32)}`;
 const finiteRoute = `/client-gallery/${"b".repeat(32)}`;
 const fixtureDeadline = "2100-01-02T03:04:05.123Z";
+const fixtureGalleryDate = "2024-02-29";
 for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefix]) {
   const labels = getBuiltInLabels(locale), finnish = locale === "fi";
+  const descriptionLead = finnish ? "Kuvia rannikolta." : "Photographs from the coast.";
   test(`new unlisted delivery ${locale} uses full frames, keyboard viewing and no delivery ZIP`, async ({ page, externalRequests }) => {
     const response = await page.goto(`${route}?locale=${locale}`);
     expect(response?.status()).toBe(200);
@@ -17,6 +19,7 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(finnish ? "Piilotettu toimitus" : "Unlisted delivery");
     await expect(page.locator("main time")).toHaveCount(0);
+    await expect(page.getByText(descriptionLead, { exact: false })).toHaveCount(0);
     const notice = page.getByRole("region", { name: labels.clientGallery.noticeTitle });
     await expect(notice).toBeVisible();
     await expect(notice).toContainText(labels.clientGallery.publicAccessNotice);
@@ -45,6 +48,7 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
     const response = await page.goto(`/client-gallery/${"d".repeat(32)}?locale=${locale}`);
     expect(response?.status()).toBe(200);
     expect(response?.headers()["cache-control"]).toContain("no-store");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(labels.legacyGallery.title);
     const link = page.getByRole("link", { name: labels.legacyGallery.download });
     await expect(link).toHaveCount(1);
     await expect(link).toHaveAttribute("download", "photographs.zip");
@@ -63,10 +67,17 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
     expect(bytes.toString("latin1")).toContain("image-0001.jpg");
     expect(externalRequests).toEqual([]);
   });
-  test(`finite unlisted delivery ${locale} shows its exact UTC cutoff`, async ({ page, externalRequests }) => {
+  test(`finite unlisted delivery ${locale} shows gallery details and its exact UTC cutoff`, async ({ page, externalRequests }) => {
     await page.goto(`${finiteRoute}?locale=${locale}`);
-    const time = page.locator("main time");
-    await expect(time).toHaveCount(1); await expect(time).toHaveAttribute("datetime", fixtureDeadline);
+    const times = page.locator("main time");
+    await expect(times).toHaveCount(2);
+    await expect(times.first()).toHaveAttribute("datetime", fixtureGalleryDate);
+    await expect(times.first()).toHaveText(finnish ? "29. helmikuuta 2024" : "29 February 2024");
+    await expect(page.getByText(descriptionLead, { exact: false })).toHaveText(
+      finnish ? "Kuvia rannikolta. Mukana myös muotokuvia." : "Photographs from the coast. Portraits are included.",
+    );
+    const time = times.nth(1);
+    await expect(time).toHaveAttribute("datetime", fixtureDeadline);
     const date = finnish ? "2. tammikuuta 2100 klo 03.04.05,123" : "2 January 2100 at 03:04:05.123";
     await expect(time).toHaveText(date); await expect(page.getByText(labels.clientGallery.deadline.replace("{date}", date), { exact: true })).toBeVisible();
     await expect(page.getByRole("main").getByRole("img")).toHaveCount(2);
@@ -80,10 +91,12 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(finnish ? "Piilotettu toimitus" : "Unlisted delivery");
       expect(externalRequests).toEqual([]);
     });
-    test("keeps the finite cutoff visible without a client timer", async ({ page, externalRequests }) => {
+    test("keeps the description, date and cutoff visible without JavaScript", async ({ page, externalRequests }) => {
       await page.goto(`${finiteRoute}?locale=${locale}`);
-      await expect(page.locator("main time")).toHaveAttribute("datetime", fixtureDeadline);
-      await expect(page.locator("main time")).toBeVisible(); expect(externalRequests).toEqual([]);
+      await expect(page.getByText(descriptionLead, { exact: false })).toBeVisible();
+      await expect(page.locator(`time[datetime="${fixtureGalleryDate}"]`)).toBeVisible();
+      await expect(page.locator(`time[datetime="${fixtureDeadline}"]`)).toBeVisible();
+      expect(externalRequests).toEqual([]);
     });
   });
 }

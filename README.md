@@ -650,6 +650,9 @@ changed or missing image candidates prevent the entire deletion/publication.
 See the [new-gallery workflow](studio/README.md#ongoing-client-galleries-ab302--ab145)
 and [runtime configuration](docs/deployment.md#ongoing-unlisted-client-galleries-adr-0034).
 
+Delivery galleries support an optional title, description and calendar date above
+the photographs. Authors can enter title and description separately for each language.
+
 Optional [offline availability plans](docs/deployment.md#optional-offline-availability-plans-ab304)
 bind proposed page settings to a supplied snapshot and revision. They never write
 to Sanity; ordinary changes stay in Studio.

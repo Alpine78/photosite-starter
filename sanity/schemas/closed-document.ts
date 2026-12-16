@@ -10,22 +10,24 @@ export function record(value: unknown): value is Record<string, unknown> {
 export function closed(value: Record<string, unknown>, fields: readonly string[]): boolean {
   return Object.keys(value).every((key) => fields.includes(key));
 }
-export function text(value: unknown, max: number): value is string {
+export function text(value: unknown, max: number, multiline = false): value is string {
+  const controls = multiline ? /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f]/u : /[\u0000-\u001f\u007f]/u;
   return typeof value === "string" && value.trim().length > 0 && value.length <= max &&
-    !/[\u0000-\u001f\u007f]/u.test(value);
+    !controls.test(value);
 }
 export function key(value: unknown): value is string {
   return text(value, 128) && /^[A-Za-z0-9][A-Za-z0-9_-]*$/u.test(value);
 }
-export function localized(value: unknown, required: boolean, max: number): boolean {
+export function localized(value: unknown, required: boolean, max: number,
+  { allowEmpty = false, multiline = false } = {}): boolean {
   if (value == null) return !required;
-  if (!Array.isArray(value) || value.length < 1 || value.length > 20) return false;
+  if (!Array.isArray(value) || value.length < (allowEmpty ? 0 : 1) || value.length > 20) return false;
   const languages = new Set<string>(), keys = new Set<string>();
   for (const entry of value) {
     if (!record(entry) || !closed(entry, ["_key", "_type", "language", "value"]) ||
       entry._type !== "localizedText" || !key(entry._key) || keys.has(entry._key) ||
       !text(entry.language, 3) || !/^[a-z]{2,3}$/u.test(entry.language) ||
-      !text(entry.value, max) || languages.has(entry.language)) return false;
+      !text(entry.value, max, multiline) || languages.has(entry.language)) return false;
     languages.add(entry.language); keys.add(entry._key);
   }
   return Object.keys(value).length === value.length;

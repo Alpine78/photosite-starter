@@ -27,7 +27,11 @@ public Sanity documents/assets, with no separate customer identity or access
 session. The source reader is default-off. It reads published metadata and a
 fresh availability record, then sends only localized display text, opaque
 viewer identities, true dimensions and validated Sanity web-image URLs to the
-browser. No customer/contact/job, archive or original-file fields are supported.
+browser. AB#428 adds optional localized descriptions and an optional gallery calendar
+date to the existing localized title. These authored details are readable from the
+public dataset and on the customer page. Keep customer names, contact details and
+other private information out of them. The authored date is independent of page expiry.
+No customer/contact/job, archive or original-file fields are supported.
 No positive/gallery-state cache or new tracking/IP store is introduced. A
 bounded 10-second cache can remember only absent public handles. Provider query
 URLs may contain handles; public dataset records remain enumerable. Asset URLs

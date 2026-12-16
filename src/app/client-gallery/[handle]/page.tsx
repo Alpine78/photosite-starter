@@ -3,7 +3,7 @@ import { GalleryLightbox, GalleryLightboxTrigger } from "@/components/gallery-li
 import { getRestrictedPageLocale } from "@/lib/restricted-page-locale-request";
 import { RestrictedPageLanguages } from "@/components/restricted-page-languages";
 import { getBuiltInLabels } from "@/lib/deployment-config";
-import { formatUtcDateTime } from "@/lib/date-format";
+import { formatDate, formatUtcDateTime } from "@/lib/date-format";
 import { getClientGallery } from "@/lib/client-gallery-access";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +21,10 @@ export default async function ClientGalleryPage({ params }: { params: Promise<{ 
     <main className="mx-auto max-w-7xl px-4 py-8">
       <RestrictedPageLanguages pathname={`/client-gallery/${handle}`} locale={locale} />
       <h1 className="mb-6 text-2xl">{gallery.title || labels.legacyGallery.title}</h1>
+      {gallery.kind === "web" && gallery.galleryDate && (
+        <p className="mb-4 text-sm text-muted"><time dateTime={gallery.galleryDate}>{formatDate(gallery.galleryDate, locale)}</time></p>
+      )}
+      {gallery.kind === "web" && gallery.description && <p className="mb-6 max-w-prose whitespace-pre-line">{gallery.description}</p>}
       {deadline && <p className="mb-6 text-sm text-muted">{beforeDate}<time dateTime={deadline}>{formatUtcDateTime(deadline, locale)}</time>{afterDate}</p>}
       <section aria-labelledby="legacy-delivery-notice" className="mb-6 space-y-2 text-sm text-muted">
         <h2 id="legacy-delivery-notice" className="font-semibold">{notice.noticeTitle}</h2>
