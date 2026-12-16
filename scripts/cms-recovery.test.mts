@@ -12,7 +12,7 @@ const hash = (bytes: Buffer, algorithm = "sha256") => createHash(algorithm).upda
 const bytes = Buffer.from("synthetic original asset bytes"), sha1 = hash(bytes, "sha1");
 const asset = { _id: `image-${sha1}-32x24-jpg`, _rev: "rev", _type: "sanity.imageAsset", size: bytes.length, sha1hash: sha1, extension: "jpg" };
 const snapshot = Buffer.from(JSON.stringify(asset) + "\n");
-type Member = { name: string; bytes?: Buffer; type?: "File" | "SymbolicLink" | "Link" | "Directory"; linkpath?: string };
+type Member = { name: string; bytes?: Buffer; type?: "File" | "SymbolicLink" | "Link" | "Directory" | "SolarisACL"; linkpath?: string };
 function tar(members: Member[]): Buffer {
   return Buffer.concat([...members.flatMap(m => {
     const payload = m.bytes ?? Buffer.alloc(0), header = new Header({ path: m.name, size: payload.length, type: m.type ?? "File", linkpath: m.linkpath, mode: 0o600 });
@@ -55,6 +55,24 @@ describe("offline CMS recovery", () => {
     await expect(rehearseRecovery(options(folder))).rejects.toThrow();
     await expect(readFile(path.join(folder, "out", "receipt.json"))).rejects.toThrow();
   }, gzipSync(tar([...normal(), member]))));
+  it("refuses a gzip export whose trailer is missing or corrupt, which the tar reader alone never reads (AB#429)", async () => {
+    const whole = gzipSync(tar(normal()));
+    const corrupt = Buffer.from(whole); corrupt[corrupt.length - 8] ^= 0xff; // the CRC32 in the trailer
+    for (const archive of [whole.subarray(0, -8), whole.subarray(0, -1), corrupt]) await exercise(async (folder, manifest, save) => {
+      await save("manifest.json", JSON.stringify(manifest));
+      await expect(rehearseRecovery(options(folder))).rejects.toThrow();
+      await expect(readFile(path.join(folder, "out", "receipt.json"))).rejects.toThrow();
+    }, archive);
+  });
+  it("refuses an entry type the parser ignores instead of skipping it silently (AB#429)", () => exercise(async (folder, manifest, save) => {
+    await save("manifest.json", JSON.stringify(manifest));
+    await expect(rehearseRecovery(options(folder))).rejects.toThrow();
+    await expect(readFile(path.join(folder, "out", "receipt.json"))).rejects.toThrow();
+  }, gzipSync(tar([...normal(), { name: "export/acl", type: "SolarisACL", bytes: Buffer.from("x") }]))));
+  it("accepts an uncompressed export with trailing padding after the end marker, reading and hashing all of it (AB#429)", () => exercise(async (folder, manifest, save) => {
+    await save("manifest.json", JSON.stringify(manifest));
+    expect(await rehearseRecovery(options(folder))).toMatchObject({ assetCount: 1, localBytesRecoveredAndReadBack: true });
+  }, Buffer.concat([tar(normal()), Buffer.alloc(8192)])));
   it("refuses missing or corrupt asset bytes", async () => {
     for (const members of [normal().slice(0, 2), [...normal().slice(0, 2), { ...assetMember, bytes: Buffer.alloc(bytes.length) }]]) await exercise(async (folder, manifest, save) => {
       await save("manifest.json", JSON.stringify(manifest)); await expect(rehearseRecovery(options(folder))).rejects.toThrow();

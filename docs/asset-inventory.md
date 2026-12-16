@@ -64,6 +64,13 @@ MIT, 3 Apache-2.0 and one BlueOak-1.0.0 (`@isaacs/nonrecursive-glob-match`, perm
 `vercel build` passed. None reaches the browser bundle or a clone's shipped output. See
 [dependency security](dependency-security.md#2026-11-03-vercel-cli-and-tooling-advisories-ab160).
 
+**Amended 2026-12-15 (AB#429):** Vercel CLI 69.2.0 adds no package family to the
+lockfile and removes 15. Its platform binary `@vercel/vc-native-linux-x64` (Apache-2.0,
+about 185 MB unpacked) was already a lockfile entry. It is development tooling, never
+part of the site, the browser bundle or a clone's shipped output. The Studio's `skills`
+moves 1.10.1 → 1.11.0 under the same MIT-family tooling terms. See
+[dependency security](dependency-security.md#2026-12-15-tar-8-vercel-cli-69-and-studio-skills-clear-the-scheduled-audit-ab429).
+
 **Amended 2026-12-05 (AB#160):** Vercel CLI 65.17.0 adds no package family. The Studio's
 `@sanity/cli` 8.39.1, within the `sanity` 6.18.0 range, adds 56 development-only package
 names under MIT, Apache-2.0 and BSD-3-Clause (`@sinonjs/commons`, `@sinonjs/fake-timers`),
@@ -180,10 +187,10 @@ SVGs contain diagram geometry and an embedded font subset, not D2. MPL-2.0 is fi
 copyleft over D2's own source files, which this project neither modifies nor
 redistributes.
 
-`tar@7.5.24` (BlueOak-1.0.0, Isaac Z. Schlueter; 7.5.22 until 2026-12-05) is explicitly declared for
-AB#267's owner-run offline recovery parser. The same pinned package was already
-present transitively through the Vercel CLI; installed packages/versions are
-unchanged. It handles streaming TAR/PAX/gzip without filesystem extraction.
+`tar@8.1.9` (BlueOak-1.0.0, Isaac Z. Schlueter; 7.5.24 until 2026-12-15, AB#429) is explicitly declared for
+AB#267's owner-run offline recovery parser. An override applies the same version to the copies
+Vercel's packages declare; `tar` 8 has no dependencies of its own, so 15 transitive
+packages left the lockfile. It handles streaming TAR/PAX/gzip without filesystem extraction.
 It is development tooling, is not copied into this repository or served to browsers,
 and no application code imports it. Its dependency tree remains lockfile-controlled.
 

@@ -2,6 +2,14 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Dependency audit remediation, 2026-12-15 — AB#429 **Active** (AB#160 stays the process
+item): the scheduled audit, red since 2026-12-11, is clean for the root and Studio trees
+(`capture:audit` gate=0). `tar` 8.1.9 and a single `tar` override, Vercel CLI 69.2.0 and
+the Studio's `skills` 1.11.0 do it, and `scripts/cms-recovery-files.mts` moves to `tar` 8's
+`Parser`, reading gzip itself so a bad trailer is still refused, with three new tests. Not yet run: a Preview deployment and a
+Production release on Vercel CLI 69.2.0. See
+[dependency security](dependency-security.md#2026-12-15-tar-8-vercel-cli-69-and-studio-skills-clear-the-scheduled-audit-ab429).
+
 Client gallery Production activation, 2026-12-13 — AB#29/130/392/395 **Active**: at
 the owner's request, Production now sets `CLIENT_GALLERY_ADAPTER=sanity`,
 `PROOF_GALLERY_ADAPTER=sanity`, proof publication from the hosted Studio and
