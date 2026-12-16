@@ -140,6 +140,56 @@ changed during this check. This procedure is defined but has not been verified
 as completed. Until receipt is evidenced, AC1's delivery requirement, AC2's
 maintainer-visibility requirement and AC4's notification step remain open.
 
+### 2026-12-15 tar 8, Vercel CLI 69 and Studio `skills` clear the scheduled audit (AB#429)
+
+The scheduled audit on main has failed since 2026-12-11. It reported 13 high findings in the
+root tree and 2 in the Studio tree, and 0 in the production-only tree. This change clears
+them without an exception:
+
+- **`tar` 7.5.24 → 8.1.9** (direct, development-only) and one `tar` override of `$tar` in
+  place of the two exact pins (`tar@7.5.11`, `tar@7.5.22`). Vercel's `@vercel/container`
+  and `@vercel/fun` and `@mapbox/node-pre-gyp` still declare `tar` 7, so the override is
+  what removes the 7.x copies from the lockfile. `tar` 8 has no dependencies of its own, so 15 packages
+  left the lockfile and none was added.
+- **Vercel CLI 65.17.0 → 69.2.0**, the first release whose `@vercel/*` packages no longer
+  pin `zod` 3.22.4. That clears GHSA-mrhx-c7xc-m3w5, so the dated acceptance in
+  `scripts/npm-audit-accepted-advisories.json` (expired 2026-11-19) now matches nothing.
+  The entry is left in place because `scripts/npm-audit-acceptance.test.mts` reads the
+  committed file; removing it with its tests is a separate cleanup.
+- **Studio:** `skills` 1.10.1 → 1.11.0 inside the existing `@sanity/cli` range. Its `tar`
+  is now 8.1.9 and `sanity` itself stays 6.18.0. The lockfile only.
+- **`scripts/cms-recovery-files.mts`** is ported from the `tar` 7 `Parser` event API to
+  `tar` 8's pull-based `Parser`. `tar` 8's `entries()` reader was tried first and rejected
+  after review: it stops at the end-of-archive marker and cancels decompression, so a gzip
+  export with a missing or corrupt trailer was accepted, and it hides entry types the parser
+  ignores. The recovery reader now inflates gzip itself with `node:zlib`, reads past the end
+  marker to the end of the input, rejects an ignored entry type, keeps strict mode, the
+  64 KiB metadata-entry limit, the expansion ratio of 200, the per-entry safety check and
+  the nested-archive handling, and adds a bound on the total decompressed bytes. The old
+  parser also counted each PAX/GNU metadata entry towards the entry and byte limits.
+  `tar` 8 does not expose them, so metadata is bounded by the per-entry cap and that
+  total. `scripts/cms-recovery.test.mts` passes unchanged and gains three tests: a gzip
+  trailer that is missing or corrupt, an ignored entry type, and an uncompressed export
+  with trailing padding.
+
+`@vercel/cli-support` (and with it the remaining `tar` 7 and `zod` 3 chains) is an
+optional dependency of `vercel` limited to operating systems this project does not
+support, so it is never installed on Linux, macOS or Windows. npm audit reads the
+lockfile and reported it anyway; the `tar` override removes the finding.
+
+Vercel CLI 69 is a native binary (`@vercel/vc-native-<platform>`, about 185 MB unpacked on
+Linux x64) with the same `vercel` command. This is the toolchain change the
+2026-12-05 entry left to the owner. Verified: the subcommands and flags the release
+and pipeline use (`deploy --prebuilt --archive --meta`, `pull --environment`, `build --prod`,
+`promote`, `rollback`, `alias`, `curl --deployment`, `api`, and the global `--scope`) are
+in the 69.2.0 help output. **Not verified:** a Preview deployment, `vercel build`, and a
+Production release on 69.2.0 have not run. The first
+`release:production check`, `stage` and `promote` on it are that proof, and `stage`
+deploys a candidate that is not aliased and is probed before `promote`.
+
+Verified locally: `capture:audit` with the pipeline's private directories reports root and
+Studio `clean; gate=0`; `npm audit` for both trees reports 0 findings.
+
 ### 2026-12-05 in-range refresh after the zod exception expired (AB#160)
 
 Every scheduled audit from run 1654 (2026-11-17) to run 1705 (2026-12-05) has failed. The
