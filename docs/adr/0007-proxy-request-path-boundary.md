@@ -635,6 +635,64 @@ review. Before then, the owner either renews it with a new date or chooses a bou
 fix. The only verified local fix is still the Proxy content lookup the owner declined on
 2026-09-11. AB#132 and AB#370 stay Active.
 
+## Review-day recheck on Next.js 16.4.6 and 16.5.3 — 2026-12-18 (AB#370)
+
+This is the retest the 2026-10-19 acceptance asks for before its 2026-12-19 review. It
+records observations and options only. **No owner decision is recorded here:** the
+acceptance expires at 00:00 UTC on 2026-12-19 unless the owner states a renewal.
+
+**Measured.** The repository's own known-failure probes (`e2e/gallery-continuation.spec.ts`,
+"initial 404 HTML without JavaScript (AB#132)") ran with JavaScript disabled against
+production harness builds of main `acbdd1e`, in desktop Chromium and mobile WebKit. Each
+run started from an empty `.next`, built and served its own production build on the
+harness port, and left no server process behind. The probes check the document DOM, so
+text inside RSC scripts is not counted as rendered semantics.
+
+| Next.js | Case | Browsers | Status | `h1` | Return links | Document |
+| --- | --- | --- | --- | --- | --- | --- |
+| 16.4.6 (repository pin) | unknown story address | Chromium, WebKit | 404 | 0 | 0 | `__next_error__`, fallback digest |
+| 16.4.6 | existing gallery, refused cursor | Chromium, WebKit | 404 | 0 | 0 | `__next_error__`, fallback digest |
+| 16.5.3 (npm `latest`, published 2026-12-17) | unknown story address | Chromium, WebKit | 404 | 0 | 0 | `__next_error__`, fallback digest |
+| 16.5.3 | existing gallery, refused cursor | Chromium, WebKit | 404 | 0 | 0 | `__next_error__`, fallback digest |
+
+That is four observations per version. All eight are recorded as expected failures; none
+passed, so no known-failure marker or JavaScript-enabled exception was touched. Version
+16.5.3 was installed without saving and `npm ci` restored the pin afterwards; `package.json`
+and the lockfile are unchanged. JavaScript-enabled 404 rendering was not re-observed; the
+existing journeys cover it in CI. Neither a hosted Production recheck nor a canary build
+was made.
+
+**Upstream, read 2026-12-18.**
+
+- Issues #62228, #99287 and #99793 are open and unassigned. #99287 was last updated on
+  2026-12-10 with a third-party report that the empty shell still reproduces on 16.5.1.
+  That report was not reproduced separately here; our own 16.5.3 run above covers the
+  later release.
+- Candidate fix #98583 is open, not merged, with no review and a mixed check result (one
+  failure, three successes, head `ff415a65`); it was last updated on 2026-12-14. #98455 is
+  open and has not changed since 2026-09-12. The earlier #88491 is closed without merge.
+- The 16.5.1 release has no published notes; the 16.5.2 and 16.5.3 notes mention no
+  `notFound()` or 404 rendering change. npm `canary` is 16.6.0-canary.25; no canary
+  containing a merged fix exists, so none was built.
+
+**The defect still reproduces on the repository pin and on the latest release, and no
+supported remedy has shipped.** No code changed. The only verified local remedy is still
+the Proxy content lookup the owner declined on 2026-09-11.
+
+**Options for the owner** (a decision is needed before 2026-12-19; none is assumed):
+
+1. **Renew** the temporary residual-risk acceptance with a new review date and a
+   follow-up Boards item. The impact and reason recorded on 2026-10-19 are unchanged; the
+   owner supplies the reason and the period.
+2. **Implement a bounded local fix**, which means revisiting the 2026-09-11 decision to
+   keep the O(1), adapter-read-free Proxy. That is a separate, larger change with its own
+   ADR decision and scriptless journeys, not part of this recheck.
+3. **Let the acceptance lapse** without a replacement. The residual risk then stands
+   unaccepted: AB#132 and AB#370 remain open, and AB#18's launch gate has no accepted
+   limitation to cite.
+
+AB#132 and AB#370 stay Active.
+
 ## 2026-10-18 maintenance matcher amendment (AB#341)
 
 This scoped amendment implements [ADR-0031's accepted maintenance policy](0031-identity-migration-operational-plan.md#4-rehearsal-and-production-sequence).
