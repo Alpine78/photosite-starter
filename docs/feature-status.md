@@ -2,6 +2,16 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Scriptless 404 review-day recheck, 2026-12-18 — AB#132 and AB#370 **Active**: the
+known-failure probes ran on fresh production harness builds with Next.js 16.4.6 (the
+pin) and 16.5.3 (npm `latest`, published 2026-12-17). In both, an unknown story address
+and a refused gallery cursor answer HTTP 404 with the empty `__next_error__` document,
+zero `h1` and zero return links, in desktop Chromium and mobile WebKit. Upstream issues
+#62228, #99287 and #99793 and candidate fixes #98455 and #98583 are open and unmerged.
+No code changed. The owner's temporary acceptance expires at 00:00 UTC on 2026-12-19;
+no renewal is recorded yet, and ADR-0007 lists the owner's options. See
+[ADR-0007](adr/0007-proxy-request-path-boundary.md#review-day-recheck-on-nextjs-1646-and-1653--2026-12-18-ab370).
+
 Expired `zod` audit acceptance removed, 2026-12-16 — AB#430 **Active**: the dated entry in
 `scripts/npm-audit-accepted-advisories.json` is gone and the file lists no exception. A
 recurring `zod` finding now fails the scheduled audit, and a test pins that. See
