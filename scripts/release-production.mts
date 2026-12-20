@@ -16,7 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { newPrivateDirectory, readPrivateBytes, writePrivateBytes } from "./private-operation-files.mts";
 import {
-  RECEIPT_VERSION, aliasRestoreCommand, candidateProblems, ciPassedFor, deployedUrl, redirectsTo, productionDomainNames, protectionProblems, readiness, vercelEnvironmentProblems, compareRouting, parseAliases, productionBaseline,
+  RECEIPT_VERSION, imageConfigProblems, pulledImageSettings, aliasRestoreCommand, candidateProblems, ciPassedFor, deployedUrl, redirectsTo, productionDomainNames, protectionProblems, readiness, vercelEnvironmentProblems, compareRouting, parseAliases, productionBaseline,
   promotedRoutingProblems, releaseSourceProblems, rollbackCommand, smokePaths, smokeProblems, stageReceiptProblems,
   type Alias, type Baseline, type Deployment, type StageReceipt,
 } from "./production-release.mts";
@@ -155,6 +155,15 @@ export async function stage(io: Io): Promise<StageReceipt> {
   if (io.run(vercelBin(io), ["pull", "--yes", "--environment=production"], { inherit: true, timeoutMs: 300_000 }).status !== 0) stop("vercel pull failed; nothing deployed.");
   if (io.run(vercelBin(io), ["build", "--prod"], { inherit: true, timeoutMs: 1_200_000 }).status !== 0) stop("vercel build failed; nothing deployed.");
   if (git(io, ["rev-parse", "HEAD"]) !== head || git(io, ["status", "--porcelain", "--untracked-files=all"]) !== "") stop("The checkout changed during the build; nothing deployed.");
+
+  // AB#432: a build that cannot admit the site's own images deploys green and breaks every photograph.
+  let outputConfig: unknown = null;
+  try { outputConfig = JSON.parse(io.readText(path.join(io.root, ".vercel", "output", "config.json")) ?? ""); } catch { /* judged below */ }
+  const imageProblems = imageConfigProblems(outputConfig, pulledImageSettings(io.readText(path.join(io.root, ".vercel", ".env.production.local"))));
+  if (imageProblems.length) {
+    await io.evidence("02-build-refused.json", { version: RECEIPT_VERSION, state: "build-refused", sourceSha: head, problems: imageProblems });
+    stop(`The build output cannot serve the site's images; nothing deployed:\n  - ${imageProblems.join("\n  - ")}\nInspect .vercel/output/config.json. One possible cause is a build that did not use the pulled Production settings (a shell variable or a local .env file); remove .vercel/output and stage again once the cause is found.`);
+  }
 
   const deploy = io.run(vercelBin(io), ["deploy", "--prebuilt", "--prod", "--skip-domain", "--archive=tgz", "--meta", `gitCommitSha=${head}`, "--meta", "gitDirty=0"], { timeoutMs: 1_200_000 });
   const candidateUrl = deployedUrl(deploy.stdout);

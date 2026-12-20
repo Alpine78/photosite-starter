@@ -1939,7 +1939,16 @@ environment binding; every Vercel API read names the linked team) and refuses a 
 domain missing or on a different deployment). It writes `01-prepared.json` with the previous
 production deployment and the documented rollback command **before** deploying. Then it
 runs `npm ci --include=dev`, removes any stale `.vercel/output`, runs `vercel pull --environment=production`
-and `vercel build --prod`, and rechecks the checkout. It deploys with
+and `vercel build --prod`, and rechecks the checkout. Before anything is deployed it then judges the
+build output (AB#432): for a Sanity deployment, `.vercel/output/config.json` must carry an
+`images.remotePatterns` entry that would admit `https://cdn.sanity.io/images/<project>/<dataset>/…`
+for the project and dataset in the pulled Production settings. An empty, unreadable, malformed or
+mismatched allow-list, one that also admits paths outside that project's image directory, or a
+non-empty legacy `images.domains` list writes `02-build-refused.json` and stops with nothing deployed. This
+exists because the Production release of 2026-12-15 shipped `remotePatterns: []`, every
+`/_next/image` request answered `400 INVALID_IMAGE_OPTIMIZE_REQUEST` and the site showed no
+photographs until a rebuild on 2026-12-20; CI and every other release check had passed and the
+cause of that build was never reproduced. It deploys with
 `--prebuilt --prod --skip-domain --archive=tgz --meta gitCommitSha=<sha> --meta gitDirty=0`
 and records `02-deployed.json` as soon as the command returns. The candidate is read back
 (`verifyReleaseSource` plus a strict `target: production`), and the alias inventory is compared
