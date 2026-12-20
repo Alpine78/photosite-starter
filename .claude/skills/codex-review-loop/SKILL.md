@@ -52,8 +52,8 @@ run never depends silently on the `~/.codex/config.toml` default:
 | Model | Effort | Use when |
 | --- | --- | --- |
 | `gpt-6-luna` | `low`–`medium` | The change is small and clearly bounded: documentation, copy, styling, or a local component change with no complex behavior or sensitive boundary. |
-| `gpt-6.1-sol` | `medium` | A normal feature or multi-file change needs requirement checks and tracing behavior across files. Use this when the appropriate level is uncertain. |
-| `gpt-6.1-sol` | `high`–`xhigh` | The change involves access control, private galleries, signed URLs, secrets, CMS writes or migrations, the data model, CI/CD, or other behavior where an error has substantial or hard-to-reverse impact. |
+| `gpt-6.2-sol` | `high` | **The default.** A normal feature or multi-file change needs requirement checks and tracing behavior across files. Use this when the appropriate level is uncertain. |
+| `gpt-6.2-sol` | `high`–`xhigh` | The change involves access control, private galleries, signed URLs, secrets, CMS writes or migrations, the data model, CI/CD, or other behavior where an error has substantial or hard-to-reverse impact. |
 
 - Judge complexity and impact from the actual requirements and affected
   behavior, not diff size alone. A one-line change to a token check is a
@@ -63,9 +63,9 @@ run never depends silently on the `~/.codex/config.toml` default:
   report from a cheaper model does not answer a stronger reviewer's open
   findings.
 - A Codex-authored correction of a recurring spot ("When a spot needs a
-  second correction") uses at least `gpt-6.1-sol` at `high`.
+  second correction") uses at least `gpt-6.2-sol` at `high`.
 - Do not select `gpt-6-astra` unless the user asks for it: it exhausts the
-  owner's Codex capacity quickly, and `gpt-6.1-sol` at `high`–`xhigh` is the
+  owner's Codex capacity quickly, and `gpt-6.2-sol` at `high`–`xhigh` is the
   owner's chosen ceiling for complex reviews.
 - Do not select `max` or `ultra` effort, older-generation models, or models
   hidden from the picker unless the user asks for them. `ultra` delegates
@@ -80,7 +80,7 @@ The available slugs and their supported efforts are in
 against that file. If a slug in this table is no longer listed, report it and
 ask the user rather than guessing a replacement.
 
-The command examples below show `gpt-6.1-sol` at `medium` as an illustration
+The command examples below show `gpt-6.2-sol` at `high` (the default) as an illustration
 only. Replace both values with the selection made for that call.
 
 ## Phase 1: one-time plan sanity check (before implementation)
@@ -101,7 +101,7 @@ phase too — check it before step 2's call, even though the rest of the
 2. Send the plan to Codex exactly once:
    ```bash
    codex exec -s read-only --ephemeral \
-     -c model="gpt-6.1-sol" -c model_reasoning_effort="medium" - <<'EOF'
+     -c model="gpt-6.2-sol" -c model_reasoning_effort="high" - <<'EOF'
    Review this implementation plan before any code is written. Flag real
    risks, missing edge cases, or a simpler approach if one exists. Do not
    propose file edits — this is a plan review only.
@@ -272,7 +272,7 @@ For each round, up to the limit:
    doesn't):
    ```bash
    codex review --base <branch> \
-     -c model="gpt-6.1-sol" -c model_reasoning_effort="medium" \
+     -c model="gpt-6.2-sol" -c model_reasoning_effort="high" \
      -c sandbox_mode="workspace-write" \
      -c sandbox_workspace_write.network_access=true \
      -c 'sandbox_workspace_write.writable_roots=["'"${AZURE_CONFIG_DIR:-$HOME/.azure}"'"]'
@@ -324,7 +324,7 @@ instead:
 1. Ask Codex to fix it directly and non-interactively, with write access:
    ```bash
    codex exec -s workspace-write \
-     -c model="gpt-6.1-sol" -c model_reasoning_effort="high" \
+     -c model="gpt-6.2-sol" -c model_reasoning_effort="high" \
      -c sandbox_workspace_write.network_access=true \
      -c 'sandbox_workspace_write.writable_roots=["'"${AZURE_CONFIG_DIR:-$HOME/.azure}"'"]' \
      "Fix exactly this finding: <finding text, file, and line>. Make the
