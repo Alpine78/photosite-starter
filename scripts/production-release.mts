@@ -80,6 +80,97 @@ export function vercelEnvironmentProblems(env: Readonly<Record<string, string | 
   return problems;
 }
 
+/**
+ * The three plain Production settings that decide which images the build must be
+ * able to optimize, read from the file `vercel pull` wrote. Nothing else in that
+ * file is read, and a Sensitive placeholder (`[SENSITIVE]`) counts as absent.
+ */
+export type PulledImageSettings = { contentSource?: string; projectId?: string; dataset?: string };
+export function pulledImageSettings(envFile: string | null): PulledImageSettings {
+  const wanted: Record<string, keyof PulledImageSettings> = { SITE_CONTENT_SOURCE: "contentSource", SANITY_PROJECT_ID: "projectId", SANITY_DATASET: "dataset" };
+  const settings: PulledImageSettings = {};
+  for (const line of (envFile ?? "").split(/\r?\n/)) {
+    const match = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+    const key = match ? wanted[match[1]] : undefined;
+    if (!match || !key) continue;
+    let value = match[2].trim();
+    const quoted = /^(["'])(.*)\1$/.exec(value);
+    if (quoted) {
+      value = quoted[2];
+      // Next.js's env loader (dotenv) expands only \n and \r inside double quotes; \t stays literal (checked 2026-12-20).
+      if (quoted[1] === '"') value = value.replace(/\\n/g, "\n").replace(/\\r/g, "\r");
+    }
+    // Match next.config.ts and the runtime by trimming after decoding.
+    value = value.trim();
+    if (value !== "" && value !== "[SENSITIVE]") settings[key] = value;
+  }
+  return settings;
+}
+
+// Matches PUBLIC_DELIVERY_FORMATS in src/lib/sanity-media.ts.
+export const SANITY_IMAGE_EXTENSIONS = ["avif", "jpeg", "jpg", "png", "webp"] as const;
+
+/**
+ * AB#432. A Sanity build whose `images.remotePatterns` cannot admit the
+ * project's own images deploys green and serves every photograph as a 400 from
+ * the optimizer (Production, 2026-12-15). The build output is judged by what its
+ * allow-list would do, not by how Vercel spells the regular expressions:
+ * would `https://cdn.sanity.io/images/<project>/<dataset>/…` be optimized?
+ * Anything that cannot be read, compiled or determined fails closed.
+ */
+export function imageConfigProblems(outputConfig: unknown, settings: PulledImageSettings): string[] {
+  // The application requires this setting and refuses "mock" in production, so a missing value is a
+  // pull that went wrong, not a deployment with nothing to check.
+  if (settings.contentSource === undefined) return ["the pulled Production settings do not declare SITE_CONTENT_SOURCE, so the build's image allow-list cannot be checked"];
+  if (settings.contentSource === "mock") return [];
+  if (settings.contentSource !== "sanity") return ["the pulled Production settings declare an unrecognized SITE_CONTENT_SOURCE; expected sanity or mock"];
+  if (!settings.projectId || !settings.dataset) return ["the pulled Production settings name no Sanity project or dataset, so the build's image allow-list cannot be checked"];
+  const images = object(object(outputConfig)?.images);
+  const patterns = images?.remotePatterns;
+  if (!Array.isArray(patterns)) return [".vercel/output/config.json has no readable images.remotePatterns"];
+  // next.config.ts never sets legacy `images.domains`; a non-empty list would admit a whole host.
+  if (Array.isArray(images?.domains) && images.domains.length > 0) return ["the build's images.domains is not empty: it would admit entire hosts to the optimizer"];
+  if (patterns.length === 0) return ["the build's images.remotePatterns is empty: the optimizer would answer 400 for every Sanity image"];
+
+  const compiledPatterns: { protocol: string; hostname: RegExp; pathname: RegExp; port: unknown; search: unknown }[] = [];
+  for (const [index, entry] of patterns.entries()) {
+    const { protocol, hostname, pathname, port, search } = object(entry) ?? {};
+    if (typeof protocol !== "string" || typeof hostname !== "string" || typeof pathname !== "string" ||
+      (port !== undefined && typeof port !== "string") || (search !== undefined && typeof search !== "string")) {
+      return [`images.remotePatterns entry ${index} is malformed: expected string protocol, hostname and pathname, and string port and search when present`];
+    }
+    try {
+      compiledPatterns.push({ protocol, hostname: new RegExp(hostname), pathname: new RegExp(pathname), port, search });
+    } catch {
+      return [`images.remotePatterns entry ${index} is malformed: invalid hostname or pathname regex`];
+    }
+  }
+
+  const admitted = (probe: string) => compiledPatterns.some(pattern =>
+    pattern.protocol === "https" && pattern.hostname.test("cdn.sanity.io") &&
+    (pattern.port === undefined || pattern.port === "") && pattern.pathname.test(probe) &&
+    (pattern.search === undefined || pattern.search === ""));
+
+  const { projectId, dataset } = settings;
+  const stems = [`${"0".repeat(40)}-2048x1365`, `${"a1".repeat(20)}-640x960`];
+  const requiredPaths = stems.flatMap(stem => SANITY_IMAGE_EXTENSIONS.map(ext => `/images/${projectId}/${dataset}/${stem}.${ext}`));
+  if (!requiredPaths.every(admitted)) {
+    return [`images.remotePatterns does not admit every image format (${SANITY_IMAGE_EXTENSIONS.join(", ")}) and sample filename of the Production Sanity project and dataset on https://cdn.sanity.io`];
+  }
+
+  const otherProject = projectId === "other1" ? "other2" : "other1";
+  const otherDataset = dataset === "staging" ? "preview" : "staging";
+  const outsidePaths = [
+    `/images/${otherProject}/${dataset}/${stems[0]}.jpg`,
+    `/images/${projectId}/${otherDataset}/${stems[0]}.jpg`,
+    `/files/${projectId}/${dataset}/x.zip`,
+    `/files/${projectId}/${dataset}/${stems[0]}.jpg`,
+  ];
+  return outsidePaths.some(admitted)
+    ? ["images.remotePatterns admits paths outside the Production Sanity image directory on https://cdn.sanity.io"]
+    : [];
+}
+
 export type Baseline = {
   previous: string;
   /** The project's own domains: what visitors reach. */

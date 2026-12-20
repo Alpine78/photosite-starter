@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  candidateProblems, ciPassedFor, compareRouting, deployedUrl, redirectsTo, productionDomainNames, protectionProblems, readiness, vercelEnvironmentProblems, parseAliases, productionBaseline,
+  candidateProblems, ciPassedFor, imageConfigProblems, pulledImageSettings, compareRouting, deployedUrl, redirectsTo, productionDomainNames, protectionProblems, readiness, vercelEnvironmentProblems, parseAliases, productionBaseline,
   promotedRoutingProblems, releaseSourceProblems, rollbackCommand, smokePaths, smokeProblems, stageReceiptProblems,
-  type Alias,
+  SANITY_IMAGE_EXTENSIONS, type Alias,
 } from "./production-release.mts";
+import { PUBLIC_DELIVERY_FORMATS } from "../src/lib/sanity-media";
 import { check, promote, stage, ReleaseStop, type Io } from "./release-production.mts";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
@@ -179,14 +180,145 @@ describe("candidate, receipt and output", () => {
   });
 });
 
+// The shape Vercel writes: regular-expression strings, not globs (observed 2026-12-20).
+const sanityPattern = (project: string, dataset: string) => ({
+  protocol: "https", hostname: "^(?:^(?:cdn\\.sanity\\.io)$)$", port: "",
+  pathname: `^(?:\\/images\\/${project}\\/${dataset}(?:\\/(?!\\.{1,2}(?:\\/|$))(?:(?:(?!(?:^|\\/)\\.{1,2}(?:\\/|$)).)*?)|$))$`, search: "",
+});
+const goodOutputConfig = { images: { remotePatterns: [sanityPattern("proj1", "production")] } };
+const PULLED_SANITY_ENV = 'SITE_CONTENT_SOURCE="sanity"\nSANITY_PROJECT_ID="proj1"\nSANITY_DATASET="production"\nRESEND_API_KEY="[SENSITIVE]"\n';
+
+describe("image allow-list guard (AB#432)", () => {
+  const sanity = { contentSource: "sanity", projectId: "proj1", dataset: "production" };
+  it("reads only the three image settings and ignores Sensitive placeholders", () => {
+    expect(pulledImageSettings(PULLED_SANITY_ENV)).toEqual(sanity);
+    expect(pulledImageSettings("SANITY_PROJECT_ID=[SENSITIVE]\nSITE_CONTENT_SOURCE='sanity'\nOTHER=x\n")).toEqual({ contentSource: "sanity" });
+    expect(pulledImageSettings(null)).toEqual({});
+  });
+  it("trims values the way next.config.ts does, so padding cannot skip or break the check", () => {
+    const padded = pulledImageSettings('SITE_CONTENT_SOURCE=" sanity "\nSANITY_PROJECT_ID=\' proj1\'\nSANITY_DATASET="production "\n');
+    expect(padded).toEqual(sanity);
+    expect(imageConfigProblems({ images: { remotePatterns: [] } }, padded)).toHaveLength(1);
+    expect(imageConfigProblems(goodOutputConfig, padded)).toEqual([]);
+    expect(pulledImageSettings('SANITY_DATASET="  "\n')).toEqual({});
+  });
+  it("decodes escaped whitespace in double-quoted settings before checking the allow-list", () => {
+    const settings = pulledImageSettings([
+      String.raw`SITE_CONTENT_SOURCE="sanity\n"`,
+      String.raw`SANITY_PROJECT_ID="\rproj1"`,
+      'SANITY_DATASET="production\t"',  // a real tab, trimmed like any padding
+    ].join("\n"));
+    expect(settings).toEqual(sanity);
+    expect(imageConfigProblems({ images: { remotePatterns: [] } }, settings)).toEqual([expect.stringContaining("empty")]);
+    expect(imageConfigProblems(goodOutputConfig, settings)).toEqual([]);
+  });
+  it.each([String.raw`'sanity\n\r\t'`, String.raw`sanity\n\r\t`])("keeps escapes literal in %s", value => {
+    expect(pulledImageSettings(`SITE_CONTENT_SOURCE=${value}`)).toEqual({ contentSource: String.raw`sanity\n\r\t` });
+  });
+  it("leaves a literal backslash-t in a double-quoted value, as Next.js does", () => {
+    expect(pulledImageSettings(String.raw`SANITY_DATASET="production\t"`)).toEqual({ dataset: String.raw`production\t` });
+  });
+  it("accepts a build whose allow-list admits the project's images", () => {
+    expect(imageConfigProblems(goodOutputConfig, sanity)).toEqual([]);
+  });
+  it("refuses the empty allow-list that broke Production on 2026-12-15", () => {
+    expect(imageConfigProblems({ images: { remotePatterns: [] } }, sanity)).toEqual([expect.stringContaining("empty")]);
+  });
+  it("refuses an allow-list for another project or dataset", () => {
+    expect(imageConfigProblems({ images: { remotePatterns: [sanityPattern("other1", "production")] } }, sanity)).toHaveLength(1);
+    expect(imageConfigProblems({ images: { remotePatterns: [sanityPattern("proj1", "staging")] } }, sanity)).toHaveLength(1);
+  });
+  it.each([
+    ["every CDN path", { ...sanityPattern("proj1", "production"), pathname: "^/.*$" }],
+    ["another project", sanityPattern("other1", "production")],
+    ["another dataset", sanityPattern("proj1", "staging")],
+    ["a file path", { ...sanityPattern("proj1", "production"), pathname: "^/files/proj1/production/.*$" }],
+  ])("refuses an allow-list that also admits %s", (_label, extra) => {
+    const remotePatterns = [sanityPattern("proj1", "production"), extra];
+    expect(imageConfigProblems({ images: { remotePatterns } }, sanity)).toEqual([expect.stringContaining("outside")]);
+  });
+  it("probes the same extensions as the Sanity media adapter", () => {
+    expect([...SANITY_IMAGE_EXTENSIONS].sort()).toEqual(Object.keys(PUBLIC_DELIVERY_FORMATS).sort());
+  });
+  it("refuses an allow-list narrowed to one image format", () => {
+    const jpegOnly = { ...sanityPattern("proj1", "production"), pathname: "^\\/images\\/proj1\\/production\\/.*\\.jpg$" };
+    expect(imageConfigProblems({ images: { remotePatterns: [jpegOnly] } }, sanity)).toEqual([expect.stringContaining("every image format")]);
+  });
+  it("refuses an allow-list that admits jpg but omits jpeg", () => {
+    const entry = { ...sanityPattern("proj1", "production"), pathname: "^/images/proj1/production/.*\\.(avif|jpg|png|webp)$" };
+    expect(imageConfigProblems({ images: { remotePatterns: [entry] } }, sanity)).toEqual([expect.stringContaining("every image format")]);
+  });
+  it.each(["0{40}-[0-9]+x[0-9]+", "[a-f0-9]{40}-2048x1365"])("refuses an allow-list narrowed to filenames matching %s", stem => {
+    const entry = { ...sanityPattern("proj1", "production"), pathname: `^/images/proj1/production/${stem}\\.[a-z]+$` };
+    expect(imageConfigProblems({ images: { remotePatterns: [entry] } }, sanity)).toEqual([expect.stringContaining("sample filename")]);
+  });
+  it("accepts formats admitted by different entries together", () => {
+    const only = (ext: string) => ({ ...sanityPattern("proj1", "production"), pathname: `^\\/images\\/proj1\\/production\\/.*\\.${ext}$` });
+    expect(imageConfigProblems({ images: { remotePatterns: ["jpg", "png", "webp", "avif", "jpeg"].map(only) } }, sanity)).toEqual([]);
+  });
+  it("refuses an entry for another host, port or query", () => {
+    const entry = sanityPattern("proj1", "production");
+    for (const changed of [{ hostname: "^(?:^(?:example\\.com)$)$" }, { port: "8080" }, { search: "?x=1" }, { protocol: "http" }])
+      expect(imageConfigProblems({ images: { remotePatterns: [{ ...entry, ...changed }] } }, sanity)).toHaveLength(1);
+  });
+  it("fails closed on unreadable output, a bad pattern or unknown settings", () => {
+    expect(imageConfigProblems(null, sanity)).toHaveLength(1);
+    expect(imageConfigProblems({ images: {} }, sanity)).toHaveLength(1);
+    expect(imageConfigProblems({ images: { remotePatterns: [{ ...sanityPattern("proj1", "production"), pathname: "(" }] } }, sanity)).toHaveLength(1);
+    expect(imageConfigProblems(goodOutputConfig, { contentSource: "sanity" })).toHaveLength(1);
+  });
+  const validEntry = sanityPattern("proj1", "production");
+  it.each([["a numeric port", { port: 8080 }], ["a non-string search", { search: 1 }]])("refuses an entry with %s even beside a valid one", (_label, bad) => {
+    const remotePatterns = [validEntry, { ...validEntry, ...bad }];
+    expect(imageConfigProblems({ images: { remotePatterns } }, sanity)).toEqual([expect.stringContaining("malformed")]);
+  });
+  it("refuses a build whose legacy images.domains would admit a whole host", () => {
+    expect(imageConfigProblems({ images: { domains: ["cdn.sanity.io"], remotePatterns: [validEntry] } }, sanity)).toEqual([expect.stringContaining("domains")]);
+    expect(imageConfigProblems({ images: { domains: [], remotePatterns: [validEntry] } }, sanity)).toEqual([]);
+  });
+  it("refuses an allow-list that also admits JPEG files under /files/", () => {
+    const filesJpeg = { ...validEntry, pathname: "^/files/proj1/production/.*\\.jpg$" };
+    expect(imageConfigProblems({ images: { remotePatterns: [validEntry, filesJpeg] } }, sanity)).toEqual([expect.stringContaining("outside")]);
+  });
+  it.each([
+    ["a non-object entry", "invalid"],
+    ["a missing protocol", { hostname: validEntry.hostname, pathname: validEntry.pathname }],
+    ["a non-string protocol", { ...validEntry, protocol: 1 }],
+    ["a missing hostname", { protocol: validEntry.protocol, pathname: validEntry.pathname }],
+    ["a non-string hostname", { ...validEntry, hostname: 1 }],
+    ["a missing pathname", { protocol: validEntry.protocol, hostname: validEntry.hostname }],
+    ["a non-string pathname", { ...validEntry, pathname: 1 }],
+    ["an invalid hostname regex", { ...validEntry, hostname: "(" }],
+    ["an invalid pathname regex", { ...validEntry, pathname: "(" }],
+  ])("refuses %s after an entry that admits all required images", (_label, malformed) => {
+    const remotePatterns = [validEntry, malformed];
+    expect(imageConfigProblems({ images: { remotePatterns } }, sanity)).toEqual([expect.stringContaining("entry 1 is malformed")]);
+  });
+  it("has nothing to enforce when the deployment declares a non-Sanity source", () => {
+    expect(imageConfigProblems({ images: { remotePatterns: [] } }, { contentSource: "mock" })).toEqual([]);
+  });
+  it("fails closed when the pulled settings do not declare a content source", () => {
+    expect(imageConfigProblems(goodOutputConfig, {})).toEqual([expect.stringContaining("SITE_CONTENT_SOURCE")]);
+  });
+  it("refuses an unrecognized content source even with a valid allow-list", () => {
+    expect(imageConfigProblems(goodOutputConfig, { ...sanity, contentSource: "unknown" })).toEqual([
+      expect.stringContaining("unrecognized SITE_CONTENT_SOURCE"),
+    ]);
+  });
+});
+
 // The order of consequential steps, against fake commands: no live provider.
-function fakeIo(options: { ci?: boolean; deployOut?: string; smokeStatus?: number; afterStage?: Alias[]; promoteMoves?: boolean; queuedReads?: number; anonymousStatus?: number; domainsNext?: number; env?: Record<string, string> } = {}) {
+function fakeIo(options: { ci?: boolean; deployOut?: string; smokeStatus?: number; afterStage?: Alias[]; promoteMoves?: boolean; queuedReads?: number; anonymousStatus?: number; domainsNext?: number; env?: Record<string, string>; outputConfig?: unknown; pulledEnv?: string } = {}) {
   const calls: string[] = [], evidence = new Map<string, unknown>(), log: string[] = [];
   let queued = options.queuedReads ?? 0;
   let aliasesNow = inventory(PREV);
   const io: Io = {
     root: "/repo",
-    readText: () => JSON.stringify({ projectId: PROJECT, orgId: TEAM }),
+    readText: file => {
+      if (file.endsWith(path.join(".vercel", "output", "config.json"))) return JSON.stringify(options.outputConfig ?? goodOutputConfig);
+      if (file.endsWith(".env.production.local")) return options.pulledEnv ?? PULLED_SANITY_ENV;
+      return JSON.stringify({ projectId: PROJECT, orgId: TEAM });
+    },
     removeBuildOutput: () => { calls.push("remove .vercel/output"); },
     env: options.env ?? {},
     run(command, args) {
@@ -271,6 +403,23 @@ describe("stage and promote sequence", () => {
     const { io, evidence } = fakeIo({ anonymousStatus: 200 });
     await expect(stage(io)).rejects.toThrow(/deployment protection is not verified/);
     expect((evidence.get("03-staged.json") as { verdict: string }).verdict).toBe("fail");
+  });
+  it("stops after the build and deploys nothing when the image allow-list is empty (AB#432)", async () => {
+    const { io, calls, evidence } = fakeIo({ outputConfig: { images: { remotePatterns: [] } } });
+    await expect(stage(io)).rejects.toThrow(/cannot serve the site's images; nothing deployed/);
+    expect(calls.some(c => c.startsWith("vercel build --prod"))).toBe(true);
+    expect(calls.some(c => c.startsWith("vercel deploy"))).toBe(false);
+    expect([...evidence.keys()]).toEqual(["01-prepared.json", "02-build-refused.json"]);
+    expect(JSON.stringify(evidence.get("02-build-refused.json"))).not.toMatch(/proj1|SENSITIVE/);
+  });
+  it("stops when the pulled settings file cannot be read (AB#432)", async () => {
+    const { io, calls } = fakeIo({ pulledEnv: "" });
+    await expect(stage(io)).rejects.toThrow(/SITE_CONTENT_SOURCE/);
+    expect(calls.some(c => c.startsWith("vercel deploy"))).toBe(false);
+  });
+  it("does not block a deployment that is not a Sanity one", async () => {
+    const { io } = fakeIo({ outputConfig: { images: { remotePatterns: [] } }, pulledEnv: 'SITE_CONTENT_SOURCE="mock"\n' });
+    expect((await stage(io)).verdict).toBe("pass");
   });
   it("refuses an incomplete project-domain inventory before deploying", async () => {
     const { io, calls } = fakeIo({ domainsNext: 42 });
