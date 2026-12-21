@@ -216,6 +216,16 @@ IDs and explicit authorization for the production read. Review the export
 measurements against the worker's limits, then verify actual token grants and
 complete the remaining publication and withdrawal cases in an isolated rehearsal.
 
+### First observed Production deletion, 2026-12-21
+
+An enrolled, expired synthetic delivery gallery and its three unshared images were
+deleted from the Production dataset between the 06:00 UTC deadline and 08:00 UTC; the
+customer page had closed at the deadline. The 07:00 UTC scheduled run is the inferred
+actor: its own status and counts were not seen (the function log returned 403). The
+shared-asset, ZIP, open-draft and failure paths were not exercised there. The CDN kept
+serving the files after the asset documents were gone. See the
+[dated record](audits/client-gallery-first-production-cleanup-2026-12-21.md).
+
 ### Read-only capacity and known-canary probe (AB#399)
 
 This is the first evidence step, not an activation check or a write rehearsal.
