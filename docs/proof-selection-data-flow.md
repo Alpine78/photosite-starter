@@ -181,7 +181,8 @@ Owner actions, recorded so they are not lost; none is performed by the code:
   Sanity, Vercel and Resend with processing outside the EU, the retention and deletion
   limits above, and the customer's rights. The owner reviews the wording in its pull
   request; it reaches customers only after a Production release, and enabling selection
-  and reminders remains a separate step.
+  and reminders remains a separate step. **The owner approved the wording on 2026-12-20.**
+  Whether it is already in Production was not checked.
 - The hosted-Studio checks in [sanity-setup.md](sanity-setup.md#proof-gallery-publication-ab130-adr-0038),
   including reading private dotted IDs and
   [running this deletion on a test gallery](sanity-setup.md#deleting-a-proof-gallery-ab130-adr-0038-decision-7).

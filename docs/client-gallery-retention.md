@@ -81,6 +81,10 @@ See [proof data flow](proof-selection-data-flow.md).
   covers nine revision/reference/duplicate/injected-response cases. Independent
   preview postflight matched the 12 baseline revisions and 55 owned-ID omissions.
   Hosted Studio/publication orderings and deliberate activation remain separate.
+- **AB#392 — Active:** the [first Production deletion](audits/client-gallery-first-production-cleanup-2026-12-21.md)
+  of an enrolled synthetic delivery gallery was observed on 2026-12-21 through the
+  dataset, not through the run's own log. Shared-image, ZIP and open-draft behaviour
+  in Production, readable run status and a human Editor check remain open.
 
 **No automatic cleanup is deployed or configured by AB#393.** No gallery is enrolled
 by receiving a creation default. AB#397 implements enrollment in the separately enabled

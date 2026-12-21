@@ -2,6 +2,21 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+First Production cleanup deletion, 2026-12-21 — AB#392 **Active**: the owner published a
+synthetic delivery gallery (three generated images, deadline 2026-12-21 06:00 UTC, cleanup
+enrolled) from the hosted Studio on 2026-12-20. The customer page answered 404 at the
+deadline, and by 08:00 UTC the Production dataset held neither the gallery, its draft nor
+any of the three assets, with no operator action. The scheduled 07:00 UTC run is the
+inferred actor: the function log was not readable (HTTP 403) and no run status or counts
+were seen. The CDN still served the files at 09:41 UTC, so cached copies outlive the
+deletion. Shared-image, ZIP and open-draft cases were not exercised, and the publishing
+account's Studio role was not verified. The CDN served smaller JPEGs than were uploaded;
+the cause is unknown. See the [dated record](audits/client-gallery-first-production-cleanup-2026-12-21.md).
+Proof privacy wording, 2026-12-20 — AB#130 **Active**: the owner approved the Finnish and
+English proof-page privacy wording as merged in PR #696. Releasing it to Production and
+enabling proof selection and reminders remain separate; whether it is already in
+Production was not checked.
+
 Scriptless 404 review-day recheck, 2026-12-18 — AB#132 and AB#370 **Active**: the
 known-failure probes ran on fresh production harness builds with Next.js 16.4.6 (the
 pin) and 16.5.3 (npm `latest`, published 2026-12-17). In both, an unknown story address
