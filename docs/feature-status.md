@@ -2,6 +2,21 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Optional client gallery alternative text, 2026-12-21 — AB#433 **Active**: per-image
+alternative text is no longer required on a client delivery gallery (owner request:
+200 images is impractical). The Studio schema, the publication check and the customer
+page reader accept an image with absent or empty text and still refuse malformed text;
+the page labels such an image by position in the page language ("Kuva 3 / 200",
+"Photo 3 of 200") and never leaves it unnamed. Authored text wins and keeps its language
+fallback. This is a deliberate WCAG 2.1 AA compromise: the label identifies an image but
+does not describe it, and nothing generates descriptions. Existing galleries are
+unchanged. Vitest (9,089), lint, type check and the client gallery journeys in Chromium
+and WebKit pass. It takes effect for customers after a Production release and for editors after the hosted Studio
+is redeployed; neither has happened. Order matters: release Production first. A Production build
+from before AB#433 rejects a whole gallery containing an image without text (customer link 404),
+so never publish such a gallery before the release, and treat earlier builds as unsafe rollback
+targets while one is live.
+
 First Production cleanup deletion, 2026-12-21 — AB#392 **Active**: the owner published a
 synthetic delivery gallery (three generated images, deadline 2026-12-21 06:00 UTC, cleanup
 enrolled) from the hosted Studio on 2026-12-20. The customer page answered 404 at the

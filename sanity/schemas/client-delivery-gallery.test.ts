@@ -82,7 +82,7 @@ describe("Sanity client delivery authoring", () => {
     const f = setup(); expect(await f.run({ ...gallery(), handle })).toBe(errors.identity); expect(f.fetch).not.toHaveBeenCalled();
   });
   it.each([
-    { mediaType: "video" }, { _key: "" }, { filename: "private" }, { alt: [] },
+    { mediaType: "video" }, { _key: "" }, { filename: "private" },
     { alt: [{ ...alt()[0], value: " " }] }, { alt: [{ ...alt()[0], value: "x".repeat(513) }] },
     { image: { _type: "image", asset: { _type: "reference", _ref: assetId, _weak: true } } },
     { image: { _type: "image", asset: { _type: "reference", _ref: `image-${"a".repeat(40)}-3000x2000-jpg` } } },
@@ -91,6 +91,14 @@ describe("Sanity client delivery authoring", () => {
     { image: { ...gallery().items[0].image, crop: { _type: "other", top: 0, right: 0, bottom: 0, left: 0 } } },
   ])("refuses unsafe image items before provider IO %#", async (patch) => {
     const f = setup(); expect(await f.run({ ...gallery(), items: [{ ...gallery().items[0], ...patch }] })).toBe(errors.structure); expect(f.fetch).not.toHaveBeenCalled();
+  });
+  it("accepts an image without alternative text (AB#433), absent or empty, and still refuses malformed text", async () => {
+    const withoutAlt: Record<string, unknown> = { ...gallery().items[0] }; delete withoutAlt.alt;
+    expect(await setup().run({ ...gallery(), items: [withoutAlt] })).toBe(true);
+    expect(await setup().run({ ...gallery(), items: [{ ...withoutAlt, alt: [] }] })).toBe(true);
+    expect(await setup().run({ ...gallery(), items: [{ ...withoutAlt, alt: null }] })).toBe(true);
+    expect(await setup().run({ ...gallery(), items: [{ ...withoutAlt, alt: "text" }] })).toBe(errors.structure);
+    expect(await setup().run({ ...gallery(), items: [{ ...withoutAlt, alt: Array.from({ length: 21 }, (_, i) => ({ ...alt()[0], _key: `a${i}`, language: "fi" })) }] })).toBe(errors.structure);
   });
   it("allows repeated photographs with distinct occurrence keys but rejects duplicate keys", async () => {
     const data = gallery(); data.items.push({ ...data.items[0], _key: "item2" });

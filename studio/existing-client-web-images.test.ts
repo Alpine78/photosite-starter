@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { evaluate, parse } from "groq-js/1";
-import { CLIENT_DELIVERY_ERRORS, isClientDeliveryAsset, validateClientDeliveryGallery } from "../sanity/schemas/client-delivery-gallery";
+import { isClientDeliveryAsset, validateClientDeliveryGallery } from "../sanity/schemas/client-delivery-gallery";
 import { createExistingImageController, existingImageCutoff, EXISTING_IMAGES_BEFORE_QUERY, EXISTING_IMAGES_QUERY, SELECTED_EXISTING_IMAGES_QUERY, existingImageCapacity, existingImageReferences, makeExistingClientItems, parseExistingClientImages, type ExistingClientImage, type ExistingImageRequest, type ExistingImageScope } from "./existing-client-web-images";
 function asset(n = 1) {
   const sha1hash = n.toString(16).padStart(40, "0");
@@ -46,14 +46,14 @@ describe("existing public web-image query and shared publication contract", () =
     expect(parseExistingClientImages([row(2), row(1)], 257)).toHaveLength(2); // Refetch order is immaterial.
     expect(isClientDeliveryAsset({ ...good, _id: `image-${good.sha1hash}-1600x1000-webp\n` })).toBe(false);
   });
-  it("builds closed native items with no crop/alt invention and validates after owner-authored alt", async () => {
+  it("builds closed native items with no crop/alt invention and validates with or without owner-authored alt", async () => {
     let random = 0; const items = makeExistingClientItems([asset(1)._id, asset(2)._id], undefined, bytes => { bytes.fill(++random); });
     expect(items.map(item => item.image.asset._ref)).toEqual([asset(1)._id, asset(2)._id]);
     expect(items[0]).toEqual({ _key: "01".repeat(16), _type: "clientDeliveryItem", mediaType: "image", image: { _type: "image", asset: { _type: "reference", _ref: asset(1)._id } } });
     expect(JSON.stringify(items)).not.toMatch(/alt|crop|hotspot|filename|title|available/);
     const document = { _id: "synthetic-gallery", _type: "clientDeliveryGallery", handle: "a".repeat(32), available: false, availabilityMode: "indefinite", items };
     const client = { withConfig() { return this; }, fetch: <T>(q: string, params?: Readonly<Record<string, unknown>>) => query([asset(1), asset(2)], q, params) as Promise<T> };
-    expect(await validateClientDeliveryGallery(document, { getClient: () => client })).toBe(CLIENT_DELIVERY_ERRORS.structure);
+    expect(await validateClientDeliveryGallery(document, { getClient: () => client })).toBe(true); // AB#433: alternative text is optional
     const authored = { ...document, items: items.map(item => ({ ...item, alt: [{ _key: "en", _type: "localizedText", language: "en", value: "Synthetic complete frame" }] })) };
     expect(await validateClientDeliveryGallery(authored, { getClient: () => client })).toBe(true);
   });

@@ -160,7 +160,7 @@ export type BuiltInLabels = {
     readonly packages: string;
   };
   readonly legacyGallery: { readonly title: string; readonly unavailable: string; readonly download: string; readonly noticeTitle: string; readonly publicAccessNotice: string; readonly fileRetentionNotice: string };
-  readonly clientGallery: { readonly noticeTitle: string; readonly publicAccessNotice: string; readonly fileRetentionNotice: string; readonly deadline: string };
+  readonly clientGallery: { readonly noticeTitle: string; readonly publicAccessNotice: string; readonly fileRetentionNotice: string; readonly deadline: string; readonly imageLabel: string };
   /**
    * The selection on a proof page (ADR-0038 decisions 4, 5, 8). Placeholders:
    * `{reference}`, `{count}`, `{included}`, `{price}`, `{total}`, `{version}`, `{date}`.
@@ -630,6 +630,7 @@ const englishLabels = {
   clientGallery: {
     noticeTitle: "Sharing this gallery and its files",
     deadline: "Page deadline: {date} (UTC).",
+    imageLabel: "Photo {n} of {total}",
     publicAccessNotice: "This gallery, its web images and any whole delivery ZIP are publicly accessible without signing in. The link can be shared. Gallery information and file references can also be read from the public dataset; exclusion from listings and search engines does not restrict access.",
     fileRetentionNotice: "This gallery shows exported web images. Any delivery ZIP is one complete package of full-resolution processed JPEGs with their embedded metadata. Closing or expiring the page does not revoke direct file links or remove downloaded or cached copies. Contact the website owner to request removal; immediate removal from every cache or recipient’s copies cannot be promised.",
   },
@@ -952,6 +953,7 @@ const finnishLabels = {
   clientGallery: {
     noticeTitle: "Gallerian ja tiedostojen jakaminen",
     deadline: "Sivun määräaika: {date} (UTC).",
+    imageLabel: "Kuva {n} / {total}",
     publicAccessNotice: "Tämä galleria, sen verkkokuvat ja mahdollinen kokonainen toimitus-ZIP ovat julkisesti saatavilla ilman kirjautumista. Linkin voi välittää toiselle. Gallerian tiedot ja tiedostoviittaukset ovat luettavissa myös julkisesta aineistosta; piilottaminen listauksista ja hakukoneilta ei rajoita pääsyä.",
     fileRetentionNotice: "Galleriassa näytetään vietyjä verkkokuvia. Mahdollinen toimitus-ZIP on yksi kokonainen paketti täysikokoisia käsiteltyjä JPEG-kuvia metatietoineen. Sivun sulkeminen tai vanheneminen ei estä suorien tiedostolinkkien käyttöä eikä poista ladattuja tai välimuistiin tallennettuja kopioita. Voit pyytää poistamista sivuston omistajalta; välitöntä poistumista kaikista välimuisteista tai vastaanottajien kopioista ei voida luvata.",
   },

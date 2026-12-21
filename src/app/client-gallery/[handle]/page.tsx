@@ -5,6 +5,7 @@ import { RestrictedPageLanguages } from "@/components/restricted-page-languages"
 import { getBuiltInLabels } from "@/lib/deployment-config";
 import { formatDate, formatUtcDateTime } from "@/lib/date-format";
 import { getClientGallery } from "@/lib/client-gallery-access";
+import { clientGalleryImageLabel } from "@/lib/client-gallery-image-label";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,10 @@ export default async function ClientGalleryPage({ params }: { params: Promise<{ 
   const notice = gallery.kind === "legacy" ? labels.legacyGallery : labels.clientGallery;
   const deadline = gallery.kind === "web" ? gallery.availableUntil : undefined;
   const [beforeDate, afterDate] = labels.clientGallery.deadline.split("{date}");
+  // A delivery image without authored text is labelled by its position, never left unnamed (AB#433).
+  const images = gallery.kind === "web"
+    ? gallery.images.map((image, index) => image.alt ? image : { ...image, alt: clientGalleryImageLabel(labels.clientGallery.imageLabel, index + 1, gallery.images.length) })
+    : gallery.images;
   return (
     <main className="mx-auto max-w-7xl px-4 py-8">
       <RestrictedPageLanguages pathname={`/client-gallery/${handle}`} locale={locale} />
@@ -32,9 +37,9 @@ export default async function ClientGalleryPage({ params }: { params: Promise<{ 
         <p>{notice.fileRetentionNotice}</p>
       </section>
       {gallery.zipUrl && <a href={gallery.zipUrl} download="photographs.zip" className="mb-8 inline-block underline focus-visible:outline-2 focus-visible:outline-focus" referrerPolicy="no-referrer">{labels.legacyGallery.download}</a>}
-      <GalleryLightbox slides={gallery.images} labels={labels.lightbox}>
+      <GalleryLightbox slides={images} labels={labels.lightbox}>
         <ul className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {gallery.images.map((image, index) => <li key={image.itemId}>
+          {images.map((image, index) => <li key={image.itemId}>
             <GalleryLightboxTrigger itemId={image.itemId} index={index} label={image.alt || `${index + 1}`}>
               {/* Full-frame web copies; ADR-0028 also permits the retained original JPEGs. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}

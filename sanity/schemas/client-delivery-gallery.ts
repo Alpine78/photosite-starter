@@ -32,7 +32,7 @@ function isGalleryDate(value: unknown): value is string {
 function assetReference(item: unknown): string | undefined {
   if (!record(item) || !closed(item, ["_key", "_type", "mediaType", "image", "alt"]) ||
     item._type !== "clientDeliveryItem" || !key(item._key) || item.mediaType !== "image" ||
-    !localized(item.alt, true, 512)) return undefined;
+    !localized(item.alt, false, 512, { allowEmpty: true })) return undefined;
   return publicImageAssetRef(item.image);
 }
 
@@ -151,7 +151,9 @@ export const clientDeliveryItemType: SchemaTypeDefinition = {
     { name: "image", title: "Public web image", type: "image",
       description: "Upload a neutrally named web export up to 2048 pixels. Check embedded metadata: uploaded files are public even before publication.",
       options: { hotspot: false, storeOriginalFilename: false, accept: [...new Set(Object.values(PUBLIC_DELIVERY_FORMATS))].join(",") }, validation: (rule) => rule.required() },
-    { name: "alt", title: "Alternative text", type: "array", of: [{ type: "localizedText" }], validation: (rule) => rule.required().min(1).max(20) },
+    { name: "alt", title: "Alternative text", type: "array", of: [{ type: "localizedText" }],
+      description: "Optional. Without text the customer page labels the image by its position, for example \"Photo 3 of 200\". Write text only for images that need a description.",
+      validation: (rule) => rule.max(20) },
   ],
   preview: { select: { title: "alt.0.value", media: "image" } },
 };

@@ -44,6 +44,18 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
     for (const internal of ["clientDeliveryGallery", "restricted\"", "SANITY_READ_TOKEN", "PRIVATE_GALLERY_S3"]) expect(html).not.toContain(internal);
     expect(externalRequests).toEqual([]);
   });
+  test(`images without authored alternative text ${locale} are labelled by position (AB#433)`, async ({ page, externalRequests }) => {
+    const response = await page.goto(`/client-gallery/${"f".repeat(32)}?locale=${locale}`);
+    expect(response?.status()).toBe(200);
+    const label = (position: number) => labels.clientGallery.imageLabel.replace("{n}", String(position)).replace("{total}", "2");
+    const images = page.getByRole("main").getByRole("img"); await expect(images).toHaveCount(2);
+    await expect(images.nth(0)).toHaveAttribute("alt", label(1)); await expect(images.nth(1)).toHaveAttribute("alt", label(2));
+    const opener = page.getByRole("main").getByRole("button").first(), dialog = page.getByRole("dialog");
+    await opener.focus(); await openLightbox(dialog, () => page.keyboard.press("Enter"));
+    await expect.poll(async () => (await presentedImage(dialog))?.alt).toBe(label(1));
+    await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0);
+    expect(externalRequests).toEqual([]);
+  });
   test(`whole delivery ZIP ${locale} downloads one complete native package`, async ({ page, externalRequests }) => {
     const response = await page.goto(`/client-gallery/${"d".repeat(32)}?locale=${locale}`);
     expect(response?.status()).toBe(200);
