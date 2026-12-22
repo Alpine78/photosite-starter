@@ -6,6 +6,7 @@ import { getBuiltInLabels } from "@/lib/deployment-config";
 import { formatDate, formatUtcDateTime } from "@/lib/date-format";
 import { getClientGallery } from "@/lib/client-gallery-access";
 import { clientGalleryImageLabel } from "@/lib/client-gallery-image-label";
+import { ClientGalleryJustifiedList } from "@/components/client-gallery-justified-list";
 
 export const dynamic = "force-dynamic";
 
@@ -38,15 +39,18 @@ export default async function ClientGalleryPage({ params }: { params: Promise<{ 
       </section>
       {gallery.zipUrl && <a href={gallery.zipUrl} download="photographs.zip" className="mb-8 inline-block underline focus-visible:outline-2 focus-visible:outline-focus" referrerPolicy="no-referrer">{labels.legacyGallery.download}</a>}
       <GalleryLightbox slides={images} labels={labels.lightbox}>
-        <ul className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {images.map((image, index) => <li key={image.itemId}>
-            <GalleryLightboxTrigger itemId={image.itemId} index={index} label={image.alt || `${index + 1}`}>
-              {/* Full-frame web copies; ADR-0028 also permits the retained original JPEGs. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={image.src} alt={image.alt} width={image.width} height={image.height} className="h-auto w-full" style={{ maxWidth: image.width }} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-            </GalleryLightboxTrigger>
-          </li>)}
-        </ul>
+        {/* New delivery galleries sit in equal-height rows (AB#434); retained legacy galleries keep their grid. */}
+        {gallery.kind === "web" ? <ClientGalleryJustifiedList images={images} /> : (
+          <ul className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {images.map((image, index) => <li key={image.itemId}>
+              <GalleryLightboxTrigger itemId={image.itemId} index={index} label={image.alt || `${index + 1}`}>
+                {/* Full-frame web copies; ADR-0028 also permits the retained original JPEGs. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={image.src} alt={image.alt} width={image.width} height={image.height} className="h-auto w-full" style={{ maxWidth: image.width }} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+              </GalleryLightboxTrigger>
+            </li>)}
+          </ul>
+        )}
       </GalleryLightbox>
     </main>
   );

@@ -2,7 +2,23 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
-Optional client gallery alternative text, 2026-12-21 — AB#433 **Active**: per-image
+Equal-height rows on the client delivery page, 2026-12-22 — AB#434 **Active**: photographs
+on `/client-gallery/[handle]` for new delivery galleries now sit in rows of equal height
+instead of the page's own three-column, top-aligned grid (owner report: mixed portrait and
+landscape images left ragged rows). The page reuses the justified row engine and styles
+(`miniGalleryJustifiedLayout`, the variant bounded by each image's own pixel size, via
+`clientGalleryJustifiedLayout`) through `ClientGalleryJustifiedList`: every cell keeps the image's native ratio, nothing is cropped,
+stretched or upscaled, and the rows are computed on the server, so they are right without
+JavaScript. Tiny renditions get their own rows. At the default root font, photographs whose
+cells would be narrower than 3rem at the fitted height at the band's narrow edge also
+move to their own rows, and the remaining runs are regrouped until all shared cells meet
+that minimum. The lightbox, the position labels (AB#433), the ZIP link, the notices and the
+`noindex`/`no-store` headers are unchanged; retained legacy galleries keep their grid. A
+Chromium/WebKit journey measures row heights, ratios and overflow on mixed portrait,
+landscape and square synthetic images at 1280, 800 and 390 px. It reaches customers only
+after a Production release, which has not happened.
+
+Optional client gallery alternative text, 2026-12-21 — AB#433 **Closed** (PR #706 merged 2026-12-22): per-image
 alternative text is no longer required on a client delivery gallery (owner request:
 200 images is impractical). The Studio schema, the publication check and the customer
 page reader accept an image with absent or empty text and still refuse malformed text;
