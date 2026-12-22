@@ -227,7 +227,9 @@ describe("fresh whole ZIP delivery", () => {
     expect(f.read).toHaveBeenLastCalledWith(zipId, f.controller.signal);
     expect(view?.zipUrl).toBe(clientGalleryZipUrl(config.projectId, config.dataset, zipId));
     expect(view?.zipUrl).toBe(`https://cdn.sanity.io/files/abcdefgh/fixture/${"d".repeat(40)}.zip?dl=photographs.zip`);
-    for (const internal of [zipId, "zipRev1", "originalFilename", "sha1hash", "deliveryZip", "1024"]) expect(JSON.stringify(view)).not.toContain(internal);
+    // The verified size is shown beside the download (AB#435); nothing else of the asset document is.
+    expect(view?.kind === "web" && view.zipBytes).toBe(1024);
+    for (const internal of [zipId, "zipRev1", "originalFilename", "sha1hash", "deliveryZip"]) expect(JSON.stringify(view)).not.toContain(internal);
   });
   it("ignores native provider URLs and never returns their values to the browser", async () => {
     const f = fixture({ ...zip(), url: "https://foreign.test/PRIVATE_URL", path: "PRIVATE_PATH", uploadId: "PRIVATE_UPLOAD" });

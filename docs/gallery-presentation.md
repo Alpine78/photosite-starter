@@ -261,7 +261,9 @@ meet that minimum. Below 34rem of container each image is its own row at the col
 width, bounded by 80svh. The rows are computed on the server from the declared dimensions
 and need no JavaScript or measurement. The container is the 69rem justified maximum, left
 aligned in the page. The lightbox, labels, ZIP link, notices and response headers are
-unchanged, and the rows are not a fixed number of columns. Retained legacy delivery galleries
+unchanged, and the rows are not a fixed number of columns. AB#435 puts the page in the
+public site chrome and lets the rows run edge to edge below the `sm` breakpoint; the row
+engine itself is unchanged. Retained legacy delivery galleries
 keep their previous grid. Delivery photographs are the page's own public files, not optimizer
 output, so no `sizes` profile applies.
 

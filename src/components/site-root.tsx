@@ -81,7 +81,7 @@ type SiteRootProps = Readonly<{
  * settings/home projections, deduplicated with the page by React's request cache.
  * A featured-page entry resolves against the tree's placement and canonical category.
  */
-export async function SiteRoot({ children, locale }: SiteRootProps) {
+async function loadSiteChrome(locale: string): Promise<{ header: React.ReactNode; footer: React.ReactNode }> {
   const [contactPage, homePage, trees] = await Promise.all([
     getStaticPageData("contact", locale),
     // This read controls a link, not this page's content. A defective home
@@ -103,9 +103,8 @@ export async function SiteRoot({ children, locale }: SiteRootProps) {
   if (route === undefined) throw new Error(`site root locale "${locale}" is not configured`);
   const siteName = resolveSiteName(settings, locale);
 
-  return (
-    <DocumentRoot locale={locale}>
-      <ReadingNavigationObserver />
+  return {
+    header: (
       <SiteHeader
         siteName={siteName}
         {...(settings.logo === undefined ? {} : { logo: settings.logo.rendition })}
@@ -138,7 +137,8 @@ export async function SiteRoot({ children, locale }: SiteRootProps) {
           labels.contentTree.storyRootFallback,
         )}
       />
-      <div className="flex-1">{children}</div>
+    ),
+    footer: (
       <SiteFooter
         siteName={siteName}
         siteHost={getDeploymentConfig().canonicalBaseUrl.host}
@@ -159,8 +159,42 @@ export async function SiteRoot({ children, locale }: SiteRootProps) {
         copyrightHolder={settings.copyrightHolder}
         labels={labels}
       />
+    ),
+  };
+}
+
+export async function SiteRoot({ children, locale }: SiteRootProps) {
+  const { header, footer } = await loadSiteChrome(locale);
+  return (
+    <DocumentRoot locale={locale}>
+      <ReadingNavigationObserver />
+      {header}
+      <div className="flex-1">{children}</div>
+      {footer}
       {siteAnalyticsElement()}
       {siteSpeedInsightsElement()}
+    </DocumentRoot>
+  );
+}
+
+/**
+ * The same public chrome around a restricted page, such as a client gallery
+ * (AB#435), with two differences. It never mounts the opt-in measurement
+ * scripts, which would still load there although their filters drop the
+ * events. And a failed public read (settings, home, content tree) must not take
+ * a healthy restricted page or its 404 down: the page then renders in the bare
+ * document shell it had before, and the failure is logged without detail.
+ */
+export async function RestrictedSiteRoot({ children, locale }: SiteRootProps) {
+  const chrome = await loadSiteChrome(locale).catch(() => {
+    console.error("[site-chrome] unavailable for a restricted page");
+    return undefined;
+  });
+  return (
+    <DocumentRoot locale={locale}>
+      {chrome?.header}
+      <div className="flex-1">{children}</div>
+      {chrome?.footer}
     </DocumentRoot>
   );
 }

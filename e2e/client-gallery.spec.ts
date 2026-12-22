@@ -1,12 +1,18 @@
 import { getBuiltInLabels } from "@/lib/deployment-config";
+import { languageName } from "@/lib/language-fallback";
 import { expect, test } from "./support/fixtures";
-import { appUnderTestEnvironment, PREFIXED_LOCALE } from "./support/harness-environment";
+import { appUnderTestEnvironment, HARNESS_BASE_URL, PREFIXED_LOCALE } from "./support/harness-environment";
 import { openLightbox, presentedImage } from "./support/lightbox";
 
 const route = `/client-gallery/${"6".repeat(32)}`;
 const finiteRoute = `/client-gallery/${"b".repeat(32)}`;
 const fixtureDeadline = "2100-01-02T03:04:05.123Z";
 const fixtureGalleryDate = "2024-02-29";
+// The fixture deadline in the harness's Europe/Helsinki zone (UTC+2 in January).
+const localDeadline = (finnish: boolean) => finnish ? "2.1.2100 klo 5.04" : "02/01/2100, 5:04";
+/** Only the delivery photographs: the page also shows the photographer's portrait (AB#435). */
+const galleryImages = (page: import("@playwright/test").Page) => page.getByRole("main").locator('button[aria-haspopup="dialog"] img');
+const galleryOpeners = (page: import("@playwright/test").Page) => page.getByRole("main").locator('button[aria-haspopup="dialog"]');
 for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefix]) {
   const labels = getBuiltInLabels(locale), finnish = locale === "fi";
   const descriptionLead = finnish ? "Kuvia rannikolta." : "Photographs from the coast.";
@@ -20,26 +26,41 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(finnish ? "Piilotettu toimitus" : "Unlisted delivery");
     await expect(page.locator("main time")).toHaveCount(0);
     await expect(page.getByText(descriptionLead, { exact: false })).toHaveCount(0);
-    const notice = page.getByRole("region", { name: labels.clientGallery.noticeTitle });
-    await expect(notice).toBeVisible();
-    await expect(notice).toContainText(labels.clientGallery.publicAccessNotice);
-    await expect(notice).toContainText(labels.clientGallery.fileRetentionNotice);
-    await expect(notice).not.toContainText(labels.legacyGallery.fileRetentionNotice);
-    await expect(page.getByRole("link", { name: labels.legacyGallery.download })).toHaveCount(0);
-    const images = page.getByRole("main").getByRole("img"); await expect(images).toHaveCount(2);
+    // AB#435: inside the public site chrome, with the design's header and notices.
+    await expect(page.getByRole("banner")).toBeVisible();
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+    await expect(page.getByRole("main").getByText(labels.clientGallery.eyebrow, { exact: true })).toBeVisible();
+    // No package: the count stands in for the caption, and no closing day is promised.
+    await expect(page.getByText(labels.clientGallery.photoCount.other.replace("{count}", "2"), { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: labels.clientGallery.download })).toHaveCount(0);
+    const sharing = page.locator("main details");
+    await expect(sharing).not.toHaveAttribute("open");
+    // The header sets this after hydration; until then the link is a plain fragment link.
+    await expect(page.locator("html")).toHaveAttribute("data-language-menu", "");
+    await page.getByRole("link", { name: labels.clientGallery.readMore }).click();
+    await expect(sharing).toHaveAttribute("open", "");
+    await expect(sharing).toContainText(labels.clientGallery.sharing.who);
+    await expect(sharing).toContainText(labels.clientGallery.sharing.downloadWebOnly);
+    await expect(sharing).toContainText(labels.clientGallery.sharing.closesIndefinite);
+    await expect(sharing).not.toContainText(labels.legacyGallery.fileRetentionNotice);
+    // The photographer section comes from site settings, never from the component.
+    const photographer = page.getByRole("region", { name: /./ }).filter({ has: page.getByText(labels.clientGallery.photographer.eyebrow, { exact: true }) });
+    await expect(photographer).toHaveCount(1);
+    await expect(photographer.getByRole("link", { name: labels.clientGallery.photographer.services })).toBeVisible();
+    const images = galleryImages(page); await expect(images).toHaveCount(2);
     for (const image of await images.all()) {
       await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
       await expect(image).toHaveAttribute("loading", "lazy"); await expect(image).not.toHaveAttribute("src", /_next\/image/);
       expect(await image.evaluate((node: HTMLImageElement) => Math.abs(node.width / node.height - node.naturalWidth / node.naturalHeight))).toBeLessThan(0.01);
       expect(await image.evaluate((node: HTMLImageElement) => node.width <= node.naturalWidth)).toBe(true);
     }
-    const opener = page.getByRole("main").getByRole("button").first(), dialog = page.getByRole("dialog");
+    const opener = galleryOpeners(page).first(), dialog = page.getByRole("dialog");
     await opener.focus(); await openLightbox(dialog, () => page.keyboard.press("Enter"));
     await page.keyboard.press("ArrowRight");
     await expect.poll(async () => (await presentedImage(dialog))?.alt).toBe(finnish ? "Geometrinen muotokuva" : "Geometric portrait");
     await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0);
     // The shared viewer returns to the last viewed photograph, also after navigation.
-    await expect(page.getByRole("main").getByRole("button").nth(1)).toBeFocused();
+    await expect(galleryOpeners(page).nth(1)).toBeFocused();
     const html = await page.content();
     for (const internal of ["clientDeliveryGallery", "restricted\"", "SANITY_READ_TOKEN", "PRIVATE_GALLERY_S3"]) expect(html).not.toContain(internal);
     expect(externalRequests).toEqual([]);
@@ -48,9 +69,9 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
     const response = await page.goto(`/client-gallery/${"f".repeat(32)}?locale=${locale}`);
     expect(response?.status()).toBe(200);
     const label = (position: number) => labels.clientGallery.imageLabel.replace("{n}", String(position)).replace("{total}", "2");
-    const images = page.getByRole("main").getByRole("img"); await expect(images).toHaveCount(2);
+    const images = galleryImages(page); await expect(images).toHaveCount(2);
     await expect(images.nth(0)).toHaveAttribute("alt", label(1)); await expect(images.nth(1)).toHaveAttribute("alt", label(2));
-    const opener = page.getByRole("main").getByRole("button").first(), dialog = page.getByRole("dialog");
+    const opener = galleryOpeners(page).first(), dialog = page.getByRole("dialog");
     await opener.focus(); await openLightbox(dialog, () => page.keyboard.press("Enter"));
     await expect.poll(async () => (await presentedImage(dialog))?.alt).toBe(label(1));
     await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0);
@@ -61,7 +82,7 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
     for (const [width, expectedRowSizes] of [[1280, [4, 2]], [800, [3, 3]], [390, [1, 1, 1, 1, 1, 1]]] as const) {
       await page.setViewportSize({ width, height: 900 });
       expect((await page.goto(mixedRoute))?.status()).toBe(200);
-      const images = page.getByRole("main").getByRole("img"); await expect(images).toHaveCount(6);
+      const images = galleryImages(page); await expect(images).toHaveCount(6);
       // Lazy images load only near the viewport: bring each in, and compare against the loaded file.
       for (const image of await images.all()) {
         await image.scrollIntoViewIfNeeded();
@@ -100,8 +121,15 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
     expect(response?.status()).toBe(200);
     expect(response?.headers()["cache-control"]).toContain("no-store");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(labels.legacyGallery.title);
-    const link = page.getByRole("link", { name: labels.legacyGallery.download });
+    const link = page.getByRole("link", { name: labels.clientGallery.download });
     await expect(link).toHaveCount(1);
+    // Owner decision (AB#435): the package holds every photograph on the page.
+    // The fixture's package and page both hold one photograph, so the singular form shows.
+    await expect(galleryImages(page)).toHaveCount(1);
+    // With the package's own size, in the locale's number format (AB#435): the fixture is 393 bytes.
+    const size = finnish ? "0,1 MB" : "0.1 MB";
+    await expect(page.getByText(labels.clientGallery.zipCaption.replace("{contents}", labels.clientGallery.zipContents.one).replace("{size}", size), { exact: true })).toBeVisible();
+    await expect(page.locator("main details")).toContainText(labels.clientGallery.sharing.downloadWithZip);
     await expect(link).toHaveAttribute("download", "photographs.zip");
     await expect(link).toHaveAttribute("referrerpolicy", "no-referrer");
     const downloadPromise = page.waitForEvent("download");
@@ -118,27 +146,30 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
     expect(bytes.toString("latin1")).toContain("image-0001.jpg");
     expect(externalRequests).toEqual([]);
   });
-  test(`finite unlisted delivery ${locale} shows gallery details and its exact UTC cutoff`, async ({ page, externalRequests }) => {
+  test(`finite unlisted delivery ${locale} shows gallery details and its cutoff in the site's zone`, async ({ page, externalRequests }) => {
     await page.goto(`${finiteRoute}?locale=${locale}`);
     const times = page.locator("main time");
-    await expect(times).toHaveCount(2);
+    // The date, the cutoff in the info line, and the cutoff in the closed sharing notes.
+    await expect(times).toHaveCount(3);
     await expect(times.first()).toHaveAttribute("datetime", fixtureGalleryDate);
     await expect(times.first()).toHaveText(finnish ? "29. helmikuuta 2024" : "29 February 2024");
     await expect(page.getByText(descriptionLead, { exact: false })).toHaveText(
       finnish ? "Kuvia rannikolta. Mukana myös muotokuvia." : "Photographs from the coast. Portraits are included.",
     );
-    const time = times.nth(1);
-    await expect(time).toHaveAttribute("datetime", fixtureDeadline);
-    const date = finnish ? "2. tammikuuta 2100 klo 03.04.05,123" : "2 January 2100 at 03:04:05.123";
-    await expect(time).toHaveText(date); await expect(page.getByText(labels.clientGallery.deadline.replace("{date}", date), { exact: true })).toBeVisible();
-    await expect(page.getByRole("main").getByRole("img")).toHaveCount(2);
+    for (const time of [times.nth(1), times.nth(2)]) {
+      await expect(time).toHaveAttribute("datetime", fixtureDeadline);
+      await expect(time).toHaveText(localDeadline(finnish));
+    }
+    // No ZIP in this fixture: the cutoff speaks of viewing only, with no zone label.
+    await expect(page.getByText(labels.clientGallery.viewableUntil.replace("{date}", localDeadline(finnish)), { exact: true })).toBeVisible();
+    await expect(galleryImages(page)).toHaveCount(2);
     expect(externalRequests).toEqual([]);
   });
   test.describe(`unlisted delivery ${locale} without JavaScript`, () => {
     test.use({ javaScriptEnabled: false });
     test("keeps complete images and authored heading visible", async ({ page, externalRequests }) => {
       const response = await page.goto(`${route}?locale=${locale}`);
-      expect(response?.status()).toBe(200); await expect(page.getByRole("main").getByRole("img")).toHaveCount(2);
+      expect(response?.status()).toBe(200); await expect(galleryImages(page)).toHaveCount(2);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(finnish ? "Piilotettu toimitus" : "Unlisted delivery");
       expect(externalRequests).toEqual([]);
     });
@@ -146,11 +177,40 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
       await page.goto(`${finiteRoute}?locale=${locale}`);
       await expect(page.getByText(descriptionLead, { exact: false })).toBeVisible();
       await expect(page.locator(`time[datetime="${fixtureGalleryDate}"]`)).toBeVisible();
-      await expect(page.locator(`time[datetime="${fixtureDeadline}"]`)).toBeVisible();
+      await expect(page.locator(`time[datetime="${fixtureDeadline}"]`).first()).toBeVisible();
       expect(externalRequests).toEqual([]);
     });
   });
 }
+test("the site header switches a delivery's language as a new document on the same handle (AB#435)", async ({ page, externalRequests }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${route}?locale=fi`);
+  await expect(page.locator("html")).toHaveAttribute("data-language-menu", "");
+  // The page's own switch is the scriptless fallback; with the menu showing it is hidden.
+  await expect(page.getByRole("main").getByRole("navigation")).toBeHidden();
+  const english = page.getByRole("banner").getByRole("link", { name: languageName("en-GB") });
+  await expect(english).toHaveAttribute("href", `${route}?locale=en-GB`);
+  await english.click();
+  await expect(page).toHaveURL(`${HARNESS_BASE_URL}${route}?locale=en-GB`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Unlisted delivery");
+  await expect(page.getByRole("banner").getByRole("link", { name: languageName("fi") })).toHaveAttribute("href", `${route}?locale=fi`);
+  await page.goBack();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fi");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Piilotettu toimitus");
+  expect(externalRequests).toEqual([]);
+});
+test.describe("delivery language switch without JavaScript (AB#435)", () => {
+  test.use({ javaScriptEnabled: false });
+  test("keeps the page's own plain links as the fallback", async ({ page }) => {
+    await page.goto(`${route}?locale=fi`);
+    const link = page.getByRole("main").getByRole("navigation", { name: getBuiltInLabels("fi").contentTree.languages }).getByRole("link", { name: languageName("en-GB") });
+    await link.click();
+    await expect(page).toHaveURL(`${HARNESS_BASE_URL}${route}?locale=en-GB`);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
+    await expect(page.getByRole("banner")).toBeVisible();
+  });
+});
 test("unknown new handles stay unavailable with reserved-page headers", async ({ request }) => {
   for (const digit of ["7", "8", "0"]) {
     const response = await request.get(`/client-gallery/${digit.repeat(32)}`);

@@ -2,7 +2,25 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
-Equal-height rows on the client delivery page, 2026-12-22 — AB#434 **Active**: photographs
+Client delivery page redesign, 2026-12-22 — AB#435 **Active**: `/client-gallery/[handle]` now
+sits inside the public site header and footer (`RestrictedSiteRoot`), which never mounts the
+opt-in measurement scripts and falls back to the bare document shell, logged without detail,
+if a public chrome read fails. A new delivery gallery follows the owner's hi-fi design: eyebrow,
+title, a byline linking to a photographer section, a "download all" button with a caption
+counting the gallery's photographs (owner decision: the ZIP always holds every photograph on
+the page) and giving the package's verified size in binary MB or GB (1 MB = 1024 × 1024 bytes, owner decision) (e.g. "16 täysikokoista
+JPEG-kuvaa, ZIP 1,4 GB"), an info line with the closing time and a link that opens a sharing-and-removal
+disclosure, the AB#434 rows (edge to edge on a phone), and the photographer's portrait, name,
+tagline and links from site settings (stories only when that locale has a public story root).
+The closing time is shown as a local date and minute in the new optional `SITE_TIME_ZONE`
+(named IANA zone, default `UTC`; numeric offsets are refused), with no zone label, e.g.
+"22.6.2027 klo 22.34". The header's language menu carries the page's `?locale=` links as
+full document loads, and the page's own switch remains the scriptless fallback. The viewer,
+`noindex`/`no-store`/`no-referrer` headers, expiry and the fi/en copy contract are unchanged;
+retained legacy galleries keep their notices and grid. Production needs the owner to set
+`SITE_TIME_ZONE=Europe/Helsinki` and release; neither has happened.
+
+Equal-height rows on the client delivery page, 2026-12-22 — AB#434 **Closed** (PR #707 merged 2026-12-22): photographs
 on `/client-gallery/[handle]` for new delivery galleries now sit in rows of equal height
 instead of the page's own three-column, top-aligned grid (owner report: mixed portrait and
 landscape images left ragged rows). The page reuses the justified row engine and styles
@@ -12,7 +30,7 @@ stretched or upscaled, and the rows are computed on the server, so they are righ
 JavaScript. Tiny renditions get their own rows. At the default root font, photographs whose
 cells would be narrower than 3rem at the fitted height at the band's narrow edge also
 move to their own rows, and the remaining runs are regrouped until all shared cells meet
-that minimum. The lightbox, the position labels (AB#433), the ZIP link, the notices and the
+that minimum. The lightbox, the position labels (AB#433), the ZIP link, the notices (redesigned by AB#435) and the
 `noindex`/`no-store` headers are unchanged; retained legacy galleries keep their grid. A
 Chromium/WebKit journey measures row heights, ratios and overflow on mixed portrait,
 landscape and square synthetic images at 1280, 800 and 390 px. It reaches customers only

@@ -20,3 +20,15 @@ export function formatUtcDateTime(value: string | Date, locale: string): string 
     timeZone: "UTC",
   }).format(date);
 }
+
+/**
+ * An exact instant, such as a client gallery deadline, as a short local date and
+ * minute in the deployment's configured zone (AB#435): "22.6.2027 klo 22.34" in
+ * Finnish. The page shows no zone name; the zone is the deployment's own choice.
+ */
+export function formatInstantInZone(value: string | Date, locale: string, timeZone: string): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", timeZone,
+  }).format(date);
+}

@@ -72,6 +72,7 @@ const deployment: DeploymentConfig = {
     adminRoutePrefix: "admin",
   },
   robotsDisallowedAgents: [],
+  timeZone: "UTC",
 };
 
 const context = { settings, deployment };

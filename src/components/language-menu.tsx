@@ -32,9 +32,11 @@ export function LanguageMenu({ links, layout, label }: LanguageMenuProps) {
 
   const items = links.map((language) => {
     const noteId = language.note ? `${id}-${language.locale}-note` : undefined;
+    // A restricted page's link loads a new document (`LanguageLink.documentNavigation`).
+    const Anchor = language.documentNavigation ? "a" : Link;
     return (
       <li key={language.locale} className="relative">
-        <Link
+        <Anchor
           href={language.href}
           hrefLang={language.locale}
           lang={language.locale}
@@ -53,7 +55,7 @@ export function LanguageMenu({ links, layout, label }: LanguageMenuProps) {
           ) : (
             language.label
           )}
-        </Link>
+        </Anchor>
         {language.note && (
           <span id={noteId} className="sr-only">
             {isBar ? language.note : ` (${language.note})`}

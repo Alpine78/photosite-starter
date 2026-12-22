@@ -5,6 +5,7 @@ export type ClientGalleryView = Readonly<{
   title?: string;
   images: readonly LightboxSlide[];
 }> & Readonly<
-  { kind: "web"; zipUrl?: string; availableUntil?: string; description?: string; galleryDate?: string } |
+  // `zipBytes` is the whole package's verified size, set together with `zipUrl` (AB#435).
+  { kind: "web"; zipUrl?: string; zipBytes?: number; availableUntil?: string; description?: string; galleryDate?: string } |
   { kind: "legacy"; zipUrl?: string }
 >;

@@ -9,7 +9,8 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
   const labels = getBuiltInLabels(locale);
   test(`maximum unlisted gallery ${locale} keeps occurrence focus and stops at the last frame`, async ({ page, externalRequests }) => {
     expect((await page.goto(`${route}?locale=${locale}`))?.status()).toBe(200);
-    const main = page.getByRole("main"), images = main.getByRole("img"), buttons = main.getByRole("button");
+    // Only the delivery photographs: the page also shows the photographer's portrait (AB#435).
+    const main = page.getByRole("main"), buttons = main.locator('button[aria-haspopup="dialog"]'), images = buttons.locator("img");
     await expect(images).toHaveCount(256); await expect(buttons).toHaveCount(256);
     for (const index of [0, 128, 255]) {
       const image = images.nth(index); await image.scrollIntoViewIfNeeded();
@@ -32,15 +33,16 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
     await expect.poll(async () => (await presentedImage(dialog))?.alt).toBe(lastAlt);
     await expect(dialog.getByRole("link", { name: labels.lightbox.enquire, exact: true })).toHaveCount(0);
     await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0); await expect(last).toBeFocused();
-    await expect(main.getByRole("link", { name: labels.legacyGallery.download })).toHaveCount(0);
+    await expect(main.getByRole("link", { name: labels.clientGallery.download })).toHaveCount(0);
     expect(externalRequests).toEqual([]);
   });
   test.describe(`maximum unlisted gallery ${locale} without JavaScript`, () => {
     test.use({ javaScriptEnabled: false });
     test("retains the complete bounded image list", async ({ page, externalRequests }) => {
       expect((await page.goto(`${route}?locale=${locale}`))?.status()).toBe(200);
-      await expect(page.getByRole("main").getByRole("img")).toHaveCount(256);
-      await expect(page.getByRole("main").getByRole("img").last()).toHaveAttribute("loading", "lazy");
+      const images = page.getByRole("main").locator('button[aria-haspopup="dialog"] img');
+      await expect(images).toHaveCount(256);
+      await expect(images.last()).toHaveAttribute("loading", "lazy");
       expect(externalRequests).toEqual([]);
     });
   });

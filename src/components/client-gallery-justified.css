@@ -9,3 +9,11 @@
 @container (min-width: 56rem) {
   .client-gallery-justified__picture { width: var(--j3-image-width); }
 }
+/* AB#435: a pointer hover dims the photograph slightly; it never moves or trims it. */
+@media (hover: hover) {
+  .client-gallery-justified img { transition: opacity 150ms ease; }
+  .client-gallery-justified button:hover img { opacity: 0.88; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .client-gallery-justified img { transition: none; }
+}

@@ -76,6 +76,15 @@ use fresh server reads and no-store; they do not revoke file URLs or downloaded
 copies. Sanity documents indefinite CDN caching and says asset deletion does
 not purge already cached bytes.
 
+Since AB#435 the delivery page sits inside the public site header and footer and states
+these limits in a "sharing and removal" disclosure: anyone with the link sees the
+photographs, search engines are asked not to index the page but its data and file
+references are publicly readable, closing does not revoke direct file links, downloaded
+or cached copies, and removal is requested from the contact address in site settings.
+The chrome loads no measurement script on these pages and reads only public site copy.
+The page also shows the whole ZIP's size, taken from the same verified public Sanity asset
+document the download link is built from; no other field of that document reaches the browser.
+
 On a removal request, take down the page/references, identify any shared asset
 before deleting it, and assess CDN/provider removal options and existing copies.
 Do not promise immediate erasure or retroactive secrecy. Reconcile the applicable

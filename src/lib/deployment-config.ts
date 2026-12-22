@@ -37,12 +37,16 @@ const deploymentSettingNames = {
   defaultSocialImageHeight: "SITE_DEFAULT_SOCIAL_IMAGE_HEIGHT",
   defaultSocialImageAlt: "SITE_DEFAULT_SOCIAL_IMAGE_ALT",
   robotsDisallowedAgents: "SITE_ROBOTS_DISALLOWED_AGENTS",
+  timeZone: "SITE_TIME_ZONE",
 } as const;
 
 type DeploymentEnvironment = Record<string, string | undefined>;
 
 /** Stable project identity for the deployment-owned social preview image. */
 const DEFAULT_SOCIAL_IMAGE_MEDIA_ID = "deployment-default-social-image";
+
+/** A label in the `Intl.PluralRules` forms it needs; `other` also covers every form not given. */
+export type PluralLabel = { readonly one: string; readonly other: string };
 
 export type BuiltInLabels = {
   readonly pages: {
@@ -160,7 +164,24 @@ export type BuiltInLabels = {
     readonly packages: string;
   };
   readonly legacyGallery: { readonly title: string; readonly unavailable: string; readonly download: string; readonly noticeTitle: string; readonly publicAccessNotice: string; readonly fileRetentionNotice: string };
-  readonly clientGallery: { readonly noticeTitle: string; readonly publicAccessNotice: string; readonly fileRetentionNotice: string; readonly deadline: string; readonly imageLabel: string };
+  /**
+   * A delivery gallery page (AB#435). Placeholders: `{name}`, `{count}`, `{date}`,
+   * `{email}`, and `{contents}`/`{size}` in the ZIP caption; `one`/`other` are the
+   * `Intl.PluralRules` forms for `{count}`.
+   */
+  readonly clientGallery: {
+    readonly eyebrow: string; readonly photographedBy: string; readonly download: string;
+    readonly zipContents: PluralLabel; readonly zipCaption: string; readonly photoCount: PluralLabel;
+    readonly availableUntil: string; readonly viewableUntil: string; readonly linkAccess: string; readonly readMore: string;
+    readonly photographer: { readonly eyebrow: string; readonly heading: string; readonly services: string; readonly stories: string };
+    readonly sharing: {
+      readonly title: string; readonly whoTitle: string; readonly who: string;
+      readonly downloadTitle: string; readonly downloadWithZip: string; readonly downloadWebOnly: string;
+      readonly closesTitle: string; readonly closes: string; readonly closesIndefinite: string;
+      readonly removalTitle: string; readonly removal: string;
+    };
+    readonly imageLabel: string;
+  };
   /**
    * The selection on a proof page (ADR-0038 decisions 4, 5, 8). Placeholders:
    * `{reference}`, `{count}`, `{included}`, `{price}`, `{total}`, `{version}`, `{date}`.
@@ -541,6 +562,12 @@ export type DeploymentConfig = {
    * crawler follows, not access control.
    */
   readonly robotsDisallowedAgents: readonly string[];
+  /**
+   * The named IANA time zone in which exact instants are shown to visitors, such
+   * as a client gallery's deadline (AB#435). `UTC` unless a deployment sets one,
+   * so a clone that has not chosen keeps an unambiguous clock.
+   */
+  readonly timeZone: string;
 };
 
 const englishLabels = {
@@ -628,11 +655,31 @@ const englishLabels = {
     packages: "Packages",
   },
   clientGallery: {
-    noticeTitle: "Sharing this gallery and its files",
-    deadline: "Page deadline: {date} (UTC).",
+    eyebrow: "Client gallery",
+    photographedBy: "Photographed by {name}",
+    download: "Download all photos",
+    zipContents: { one: "1 full-size JPEG photo, ZIP", other: "{count} full-size JPEG photos, ZIP" },
+    zipCaption: "{contents} {size}",
+    photoCount: { one: "1 photo", other: "{count} photos" },
+    availableUntil: "You can view and download the photos until {date}.",
+    viewableUntil: "You can view the photos until {date}.",
+    linkAccess: "Anyone with the link can see the photos.",
+    readMore: "Read more",
+    photographer: { eyebrow: "Photographer", heading: "Photos by {name}", services: "Photography services", stories: "See stories" },
+    sharing: {
+      title: "Sharing and removing this gallery",
+      whoTitle: "Who can see the photos",
+      who: "Anyone with the link. No sign-in is needed, and the link can be passed on. The gallery is left out of the site's listings and search engines are asked not to index it, but its information and file references can be read publicly.",
+      downloadTitle: "What can be downloaded",
+      downloadWithZip: "The web photos shown on this page. The ZIP package holds every photo at full size as processed JPEG files with their metadata.",
+      downloadWebOnly: "The web photos shown on this page.",
+      closesTitle: "When the gallery closes",
+      closes: "The page closes on {date}. Direct file links may still work after that, and closing does not remove downloaded or cached copies.",
+      closesIndefinite: "The page has no closing date. Direct file links may work even after it closes, and closing does not remove downloaded or cached copies.",
+      removalTitle: "Removal request",
+      removal: "Ask for removal at {email}. I cannot promise that the photos disappear at once from every cache or from copies others have downloaded.",
+    },
     imageLabel: "Photo {n} of {total}",
-    publicAccessNotice: "This gallery, its web images and any whole delivery ZIP are publicly accessible without signing in. The link can be shared. Gallery information and file references can also be read from the public dataset; exclusion from listings and search engines does not restrict access.",
-    fileRetentionNotice: "This gallery shows exported web images. Any delivery ZIP is one complete package of full-resolution processed JPEGs with their embedded metadata. Closing or expiring the page does not revoke direct file links or remove downloaded or cached copies. Contact the website owner to request removal; immediate removal from every cache or recipient’s copies cannot be promised.",
   },
   proofReminderStop: {
     title: "Stop proof reminders", working: "Stopping…", confirm: "Stop reminders",
@@ -951,11 +998,31 @@ const finnishLabels = {
     packages: "Paketit",
   },
   clientGallery: {
-    noticeTitle: "Gallerian ja tiedostojen jakaminen",
-    deadline: "Sivun määräaika: {date} (UTC).",
+    eyebrow: "Asiakasgalleria",
+    photographedBy: "Kuvannut {name}",
+    download: "Lataa kaikki kuvat",
+    zipContents: { one: "1 täysikokoinen JPEG-kuva, ZIP", other: "{count} täysikokoista JPEG-kuvaa, ZIP" },
+    zipCaption: "{contents} {size}",
+    photoCount: { one: "1 kuva", other: "{count} kuvaa" },
+    availableUntil: "Voit katsella ja ladata kuvia {date} asti.",
+    viewableUntil: "Voit katsella kuvia {date} asti.",
+    linkAccess: "Kuvat näkee jokainen, jolla on linkki.",
+    readMore: "Lue lisää",
+    photographer: { eyebrow: "Kuvaaja", heading: "Kuvat otti {name}", services: "Kuvauspalvelut", stories: "Katso tarinoita" },
+    sharing: {
+      title: "Gallerian jakaminen ja poistaminen",
+      whoTitle: "Kuka näkee kuvat",
+      who: "Jokainen, jolla on linkki. Kirjautumista ei tarvita, ja linkin voi välittää eteenpäin. Galleria ei näy sivuston listauksissa, ja hakukoneita pyydetään jättämään se pois, mutta sen tiedot ja tiedostoviittaukset ovat julkisesti luettavissa.",
+      downloadTitle: "Mitä voi ladata",
+      downloadWithZip: "Sivulla näkyvät verkkokuvat. ZIP-paketissa ovat kaikki kuvat täysikokoisina, käsiteltyinä JPEG-tiedostoina metatietoineen.",
+      downloadWebOnly: "Sivulla näkyvät verkkokuvat.",
+      closesTitle: "Kun galleria sulkeutuu",
+      closes: "Sivu sulkeutuu {date}. Suorat tiedostolinkit voivat toimia sen jälkeenkin, eikä sulkeminen poista ladattuja tai välimuistiin tallentuneita kopioita.",
+      closesIndefinite: "Sivulla ei ole sulkemispäivää. Suorat tiedostolinkit voivat toimia sivun sulkemisen jälkeenkin, eikä sulkeminen poista ladattuja tai välimuistiin tallentuneita kopioita.",
+      removalTitle: "Poistopyyntö",
+      removal: "Pyydä poistoa osoitteesta {email}. En voi luvata, että kuvat poistuvat heti kaikista välimuisteista tai muiden lataamista kopioista.",
+    },
     imageLabel: "Kuva {n} / {total}",
-    publicAccessNotice: "Tämä galleria, sen verkkokuvat ja mahdollinen kokonainen toimitus-ZIP ovat julkisesti saatavilla ilman kirjautumista. Linkin voi välittää toiselle. Gallerian tiedot ja tiedostoviittaukset ovat luettavissa myös julkisesta aineistosta; piilottaminen listauksista ja hakukoneilta ei rajoita pääsyä.",
-    fileRetentionNotice: "Galleriassa näytetään vietyjä verkkokuvia. Mahdollinen toimitus-ZIP on yksi kokonainen paketti täysikokoisia käsiteltyjä JPEG-kuvia metatietoineen. Sivun sulkeminen tai vanheneminen ei estä suorien tiedostolinkkien käyttöä eikä poista ladattuja tai välimuistiin tallennettuja kopioita. Voit pyytää poistamista sivuston omistajalta; välitöntä poistumista kaikista välimuisteista tai vastaanottajien kopioista ei voida luvata.",
   },
   proofReminderStop: {
     title: "Vedosmuistutusten peruminen", working: "Perutaan…", confirm: "Peru muistutukset",
@@ -1595,6 +1662,24 @@ const MAX_ROBOTS_DISALLOWED_AGENTS = 50;
 const MAX_ROBOTS_AGENT_TOKEN_LENGTH = 64;
 
 /**
+ * A named IANA zone ("Europe/Helsinki", "UTC"), never a numeric offset: an offset
+ * ignores daylight saving, so a deadline shown in it would be wrong half the year.
+ */
+function parseTimeZone(environment: DeploymentEnvironment): string {
+  const settingName = deploymentSettingNames.timeZone;
+  const value = readOptionalSetting(environment, settingName);
+  if (value === undefined) return "UTC";
+  let supported = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z][A-Za-z0-9_+-]*)*$/u.test(value);
+  if (supported) {
+    try { new Intl.DateTimeFormat("en", { timeZone: value }); } catch { supported = false; }
+  }
+  if (!supported) {
+    throw new Error(`[deployment-config] Invalid ${settingName}: expected a named IANA time zone such as "Europe/Helsinki", received "${value}"`);
+  }
+  return value;
+}
+
+/**
  * Parses the comma-separated crawler tokens production `robots.txt` disallows.
  *
  * RFC 9309's `identifier` allows letters, `-`, and `_` only, but crawlers
@@ -1668,6 +1753,7 @@ export function loadDeploymentConfig(
     defaultSocialImage: parseDefaultSocialImage(environment),
     privateGallery,
     robotsDisallowedAgents: parseRobotsDisallowedAgents(environment),
+    timeZone: parseTimeZone(environment),
   };
 }
 

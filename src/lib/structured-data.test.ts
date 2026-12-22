@@ -44,6 +44,7 @@ const deployment: DeploymentConfig = {
     adminRoutePrefix: "admin",
   },
   robotsDisallowedAgents: [],
+  timeZone: "UTC",
 };
 
 const localCover = projectPublicImageMedia({

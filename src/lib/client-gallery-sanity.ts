@@ -118,11 +118,13 @@ export function createClientGalleryReader(settings: {
           validateAssets(row.assets, current);
           checkBudget();
           if (!clientGalleryAvailable(current, now())) return undefined;
-          let zipUrl: string | undefined;
+          let zip: { zipUrl: string; zipBytes: number } | undefined;
           if (current.deliveryZip) {
             const file = await settings.documents.read(current.deliveryZip.assetId, signal);
-            try { parseClientGalleryZipAsset(file, current.deliveryZip.assetId); } catch { return invalidClientGallery(); }
-            zipUrl = clientGalleryZipUrl(config.projectId, config.dataset, current.deliveryZip.assetId);
+            let bytes: number;
+            try { bytes = parseClientGalleryZipAsset(file, current.deliveryZip.assetId).bytes; } catch { return invalidClientGallery(); }
+            // The verified size is shown beside the download (AB#435); the asset document is public anyway.
+            zip = { zipUrl: clientGalleryZipUrl(config.projectId, config.dataset, current.deliveryZip.assetId), zipBytes: bytes };
             checkBudget();
             if (!clientGalleryAvailable(current, now())) return undefined;
           }
@@ -130,7 +132,7 @@ export function createClientGalleryReader(settings: {
           const description = clientGalleryText(current.description, language);
           return {
             kind: "web",
-            ...(zipUrl === undefined ? {} : { zipUrl }),
+            ...zip,
             ...(current.expiryInstant === undefined ? {} : { availableUntil: current.expiryInstant }),
             ...(title === undefined ? {} : { title }),
             ...(description === undefined ? {} : { description }),
