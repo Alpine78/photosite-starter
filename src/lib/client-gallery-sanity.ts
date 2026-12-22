@@ -141,7 +141,7 @@ export function createClientGalleryReader(settings: {
               mediaId: `client-${createHash("sha256").update(JSON.stringify([handle, item.assetId])).digest("hex")}`,
               src: `https://cdn.sanity.io/images/${config.projectId}/${config.dataset}/${item.assetId.slice(6).replace(/-(avif|jpeg|jpg|png|webp)$/u, ".$1")}`,
               width: item.width, height: item.height,
-              alt: clientGalleryText(item.alt, language, fallbackLanguage)!,
+              alt: clientGalleryText(item.alt, language, fallbackLanguage) ?? "",
               enquiryAllowed: false,
             })),
           };

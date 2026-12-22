@@ -345,8 +345,15 @@ For a new document:
    Upload complete exported web copies no larger than 2048 pixels on the longest
    edge. Use neutral filenames and review embedded metadata before uploading;
    Sanity files are public immediately, including while their document is a draft.
-   Add real alternative text in at least one language; further language entries
-   are authored independently. The editor does not generate translations.
+   Alternative text is optional (AB#433): an image without it is labelled by its
+   position on the customer page, for example "Kuva 3 / 200" or "Photo 3 of 200", in
+   the page language. That label identifies the image but does not describe it, so
+   write real text for photographs that need a description, in as many languages as
+   you like; entries are authored independently and the editor generates no
+   translations or descriptions. Redeploy the hosted Studio only after a Production
+   release that contains AB#433: a Production build from before it rejects a
+   gallery whose image has no text and answers the customer link with 404, also
+   after a rollback to such a build.
 3. New Studio delivery galleries start with **Until a deadline / Määräaikaan asti**
    and an editable deadline **six calendar months from creation** (AB#393). The day
    clamps to the target month-end. Use the deadline field's time zone control to
@@ -432,8 +439,9 @@ eligibility is not approval to reuse or publish any image.
 Select images in the intended order, then choose **Add selected images / Lisää
 valitut kuvat**. The list appends those references once and preserves existing
 items/reordering. Repeated source images are allowed and marked when already
-used. New entries deliberately have no invented alternative text: author it in
-the native editor before publication. Full-frame thumbnails are lazy and bounded.
+used. New entries deliberately have no invented alternative text. It is optional
+(AB#433): without it the customer page labels the image by position; author text in
+the native editor only for images that need a description. Full-frame thumbnails are lazy and bounded.
 Selection capacity is advisory; concurrent edits and the document text-size limit
 are still checked by native publication validation. Selected assets are checked
 again before adding; later private-only changes still require publication/runtime

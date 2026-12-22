@@ -82,7 +82,7 @@ function imageItem(value: unknown): ClientGalleryItem {
   const row = clientRecord(value); closed(row, ["_key", "_type", "mediaType", "image", "alt"]);
   if (row._type !== "clientDeliveryItem" || row.mediaType !== "image") return invalidClientGallery();
   const image = publicImageReference(row.image);
-  return { key: key(row._key), ...image, alt: localized(row.alt, true, 512) };
+  return { key: key(row._key), ...image, alt: localized(row.alt, false, 512, { allowEmpty: true }) };
 }
 export type ParsedClientGallery = Readonly<{
   id: string; revision: string; handle: string; title: readonly ClientText[]; description: readonly ClientText[]; galleryDate?: string; available: boolean;

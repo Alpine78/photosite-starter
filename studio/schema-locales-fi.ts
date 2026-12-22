@@ -146,6 +146,7 @@ export const schemaFinnish = {
   "After the name": "Nimen jälkeen",
   "Alt text override": "Vaihtoehtoisen tekstin ohitus",
   "Alternative text": "Vaihtoehtoinen teksti",
+  "Optional. Without text the customer page labels the image by its position, for example \"Photo 3 of 200\". Write text only for images that need a description.": "Valinnainen. Ilman tekstiä asiakassivu nimeää kuvan sen järjestysnumerolla, esimerkiksi \"Kuva 3 / 200\". Kirjoita teksti vain kuville, jotka tarvitsevat kuvauksen.",
   "An exported delivery copy, at most 2048 pixels on its longest edge, as avif, jpeg, jpg, png, webp. Never the camera master: this file is served from a public URL the moment it is uploaded.": "Viety toimituskopio, enintään 2048 pikseliä pisimmältä sivulta, muodossa avif, jpeg, jpg, png tai webp. Ei koskaan kameran master-tiedosto: tämä tiedosto tarjoillaan julkisesta URL-osoitteesta heti, kun se ladataan.",
   "An internal path (e.g. /stories/gear) or an http(s) URL.": "Sisäinen polku (esim. /stories/gear) tai http(s)-URL-osoite.",
   "An internal path (e.g. /stories/portfolio) or an http(s) URL.": "Sisäinen polku (esim. /stories/portfolio) tai http(s)-URL-osoite.",

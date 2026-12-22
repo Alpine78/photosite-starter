@@ -67,6 +67,14 @@ describe("fresh unlisted Sanity client reading", () => {
     const view = await setup().run(handle, "sv", "fi");
     expect(view?.title).toBeUndefined(); expect(view?.images[0].alt).toBe("Rannikko");
   });
+  it("returns empty alternative text for an image without authored text, leaving the labelling to the page (AB#433)", async () => {
+    const bare: Record<string, unknown> = { ...document().items[0] }; delete bare.alt;
+    for (const item of [bare, { ...bare, alt: [] }]) {
+      const doc = { ...document(), items: [item] };
+      const view = await setup({ doc, rows: [row(doc as never)] }).run();
+      expect(view).toMatchObject({ kind: "web", images: [{ itemId: "one", alt: "" }] });
+    }
+  });
   it.each(["", "A".repeat(32), "a".repeat(32) + "\n", "a/../b"])("refuses malformed handle %j without provider IO", async (input) => {
     const f = setup(); expect(await f.run(input)).toBeUndefined(); expect(f.query).not.toHaveBeenCalled(); expect(f.read).not.toHaveBeenCalled();
   });
@@ -183,6 +191,10 @@ describe("authoring/runtime structural corpus", () => {
     { ...document(), items: [{ ...document().items[0], mediaType: "video" }] },
     { ...document(), items: [{ ...document().items[0], alt: [{ ...document().items[0].alt[0], value: "x".repeat(513) }] }] },
     { ...document(), items: [document().items[0], document().items[0]] },
+    // AB#433: alternative text is optional in both the schema and the runtime reader.
+    { ...document(), items: [Object.fromEntries(Object.entries(document().items[0]).filter(([name]) => name !== "alt"))] },
+    { ...document(), items: [{ ...document().items[0], alt: [] }] },
+    { ...document(), items: [{ ...document().items[0], alt: "text" }] },
   ];
   it("pins independent schema and runtime bounds", () => {
     expect(CLIENT_GALLERY_MAX_ITEMS).toBe(CLIENT_DELIVERY_MAX_ITEMS); expect(CLIENT_GALLERY_MAX_DOCUMENT_BYTES).toBe(CLIENT_DELIVERY_MAX_DOCUMENT_BYTES);
