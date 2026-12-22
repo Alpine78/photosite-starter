@@ -133,7 +133,8 @@ test("following a replaced selection link drops the selection key from the deliv
   await expect(page).toHaveURL((url) => url.pathname === deliveryRoute);
   expect(page.url()).not.toContain("select=");
   expect(await page.evaluate(() => window.location.hash)).toBe("");
-  await expect(page.getByRole("main").getByRole("img")).toHaveCount(2);
+  // Only the delivery photographs: the page also shows the photographer's portrait (AB#435).
+  await expect(page.getByRole("main").locator('button[aria-haspopup="dialog"] img')).toHaveCount(2);
   expect(externalRequests).toEqual([]);
 });
 

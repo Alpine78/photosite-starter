@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { SiteRoot } from "@/components/site-root";
+import { RestrictedSiteRoot, SiteRoot } from "@/components/site-root";
 import { buildLocaleRouteConfig } from "@/lib/locale-routes";
 import { SanityHomeContentError } from "@/lib/sanity-home-content";
 import { SanitySiteSettingsError } from "@/lib/sanity-site-settings";
@@ -149,4 +149,32 @@ it("loads Speed Insights only when its own setting is on in production (AB#376)"
   vi.stubEnv("SITE_DEPLOYMENT_STAGE", "preview");
   html = renderToStaticMarkup(await SiteRoot({ locale: "fi-FI", children: "Content" }));
   expect(html).not.toContain("data-speed-insights");
+});
+
+it("puts a restricted page in the public chrome without any measurement script (AB#435)", async () => {
+  vi.stubEnv("SITE_DEPLOYMENT_STAGE", "production");
+  vi.stubEnv("SITE_ANALYTICS", "vercel");
+  vi.stubEnv("SITE_SPEED_INSIGHTS", "vercel");
+  const html = renderToStaticMarkup(await RestrictedSiteRoot({ locale: "en-GB", children: createElement("main", null, "Delivery") }));
+  expect(html).toContain("<header>");
+  expect(html).toContain("<footer>");
+  expect(html).toContain('href="/en/contact"');
+  expect(html).toContain("Delivery");
+  expect(html).not.toContain("data-analytics");
+  expect(html).not.toContain("data-speed-insights");
+});
+
+it("keeps a restricted page readable in the bare shell when the public chrome cannot be read (AB#435)", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    seams.staticPage.mockRejectedValue(new SanitySiteSettingsError("incomplete-document", "Invalid contact settings"));
+    const html = renderToStaticMarkup(await RestrictedSiteRoot({ locale: "fi-FI", children: createElement("main", null, "Delivery") }));
+    expect(html).toContain("Delivery");
+    expect(html).not.toContain("<header>");
+    expect(html).not.toContain("<footer>");
+    // Logged without the provider's detail.
+    expect(error.mock.calls.flat().join(" ")).not.toContain("Invalid contact settings");
+  } finally {
+    error.mockRestore();
+  }
 });

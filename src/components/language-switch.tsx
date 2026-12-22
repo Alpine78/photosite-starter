@@ -9,6 +9,13 @@ export type LanguageLink = {
   readonly href: string;
   /** Says so when the target is the nearest page, not this exact one. */
   readonly note?: string;
+  /**
+   * Load the target as a new document instead of a client-side navigation. A
+   * restricted page changes language by its `?locale=` query (ADR-0032): a soft
+   * navigation could keep the layout, and with it the chrome and `<html lang>`, in
+   * the previous language (AB#435).
+   */
+  readonly documentNavigation?: true;
 };
 
 type LanguageSwitchProps = {

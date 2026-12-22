@@ -2,7 +2,19 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { LanguageLink } from "./language-switch";
+import { LanguageLinksRegistrar } from "./language-links-registrar";
 import { selectionFragment } from "@/lib/proof-selection-link";
+
+/** Stable per link list, so the registrar republishes only when the links change. */
+const menuLinkCache = new WeakMap<readonly LanguageLink[], readonly LanguageLink[]>();
+function menuLinks(links: readonly LanguageLink[]): readonly LanguageLink[] {
+  let cached = menuLinkCache.get(links);
+  if (cached === undefined) {
+    cached = links.map((link) => ({ ...link, documentNavigation: true as const }));
+    menuLinkCache.set(links, cached);
+  }
+  return cached;
+}
 
 const subscribeToNothing = () => () => {};
 const subscribeToUrl = (listener: () => void) => {
@@ -15,13 +27,15 @@ const subscribeToUrl = (listener: () => void) => {
 };
 
 /** Plain document navigation; conservatively warn after an edit until reload. */
-export function RestrictedLanguageSwitch({ label, links, warning, requireCleanUrl = false, keepSelectionKey = false }: {
+export function RestrictedLanguageSwitch({ label, links, warning, requireCleanUrl = false, keepSelectionKey = false, inSiteMenu = false }: {
   readonly label: string;
   readonly links: readonly LanguageLink[];
   readonly warning: string;
   readonly requireCleanUrl?: boolean;
   /** A proof page carries its validated `#select=` key to the same gallery in another language. */
   readonly keepSelectionKey?: boolean;
+  /** Also publish the links to the site header's language menu (AB#435); see `RestrictedPageLanguages`. */
+  readonly inSiteMenu?: boolean;
 }) {
   const fragment = useSyncExternalStore(
     keepSelectionKey ? subscribeToUrl : subscribeToNothing,
@@ -45,7 +59,8 @@ export function RestrictedLanguageSwitch({ label, links, warning, requireCleanUr
   }, []);
   if (links.length === 0 || !clean) return null;
   return (
-    <nav aria-label={label} className="my-4 text-sm">
+    <nav aria-label={label} className={`my-4 text-sm${inSiteMenu ? " language-switch-fallback" : ""}`}>
+      {inSiteMenu && <LanguageLinksRegistrar links={menuLinks(links)} />}
       <ul className="flex flex-wrap gap-4">
         {links.map((link) => (
           <li key={link.locale}>

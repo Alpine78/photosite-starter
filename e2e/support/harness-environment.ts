@@ -114,6 +114,9 @@ export const appUnderTestEnvironment: Record<string, string> = {
   // prefixed locale the way a bilingual deployment publishes them.
   SITE_LOCALE_ROUTES: `en-GB||${DEFAULT_STORY_NAMESPACE}|services|${DEFAULT_SEARCH_NAMESPACE},${PREFIXED_LOCALE.prefix}|${PREFIXED_LOCALE.prefix}|${PREFIXED_LOCALE.storyNamespace}|${PREFIXED_LOCALE.serviceNamespace}|${PREFIXED_LOCALE.searchNamespace}`,
   SITE_CANONICAL_BASE_URL: "https://e2e.photosite-starter.test",
+  // AB#435: a zone with daylight saving and a non-zero offset, so a deadline shown
+  // in UTC, or in the server's own zone, cannot pass for the visitor's local time.
+  SITE_TIME_ZONE: "Europe/Helsinki",
   SITE_DEFAULT_SOCIAL_IMAGE: "/gallery/coastal-landscape.1683eecb7e65.webp",
   SITE_DEFAULT_SOCIAL_IMAGE_WIDTH: "1536",
   SITE_DEFAULT_SOCIAL_IMAGE_HEIGHT: "1024",

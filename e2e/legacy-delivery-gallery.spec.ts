@@ -1,4 +1,5 @@
 import { getBuiltInLabels } from "@/lib/deployment-config";
+import { languageName } from "@/lib/language-fallback";
 import { expect, test } from "./support/fixtures";
 import { appUnderTestEnvironment, PREFIXED_LOCALE, REDUNDANT_DEFAULT_PREFIX } from "./support/harness-environment";
 import { openLightbox, presentedImage } from "./support/lightbox";
@@ -15,7 +16,8 @@ test("legacy delivery has full frames, direct sources, one ZIP and keyboard view
   for (const [name, value] of Object.entries(hygiene)) expect(response?.headers()[name]).toBe(value);
   expect(response?.headers()["cache-control"]).toContain("no-store");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(labels.legacyGallery.title);
-  await expect(page.getByRole("navigation", { name: labels.contentTree.languages })).toHaveCount(1);
+  // Inside the site chrome (AB#435) the header's menu carries the language link; the page's own switch is its scriptless fallback.
+  await expect(page.getByRole("banner").getByRole("link", { name: languageName(PREFIXED_LOCALE.prefix), includeHidden: true }).first()).toHaveAttribute("href", `${route}?locale=${PREFIXED_LOCALE.prefix}`);
   const images = page.getByRole("main").getByRole("img");
   await expect(images).toHaveCount(2);
   for (const image of await images.all()) {
@@ -25,7 +27,7 @@ test("legacy delivery has full frames, direct sources, one ZIP and keyboard view
     expect(await image.evaluate((node: HTMLImageElement) => Math.abs(node.getBoundingClientRect().width / node.getBoundingClientRect().height - node.naturalWidth / node.naturalHeight))).toBeLessThan(0.01);
     expect(await image.evaluate((node: HTMLImageElement) => node.getBoundingClientRect().width <= node.naturalWidth)).toBe(true);
   }
-  await expect(page.getByRole("link")).toHaveCount(2);
+  await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
   await expect(page.getByRole("link", { name: labels.legacyGallery.download })).toHaveAttribute("href", /^\/gallery\/legacy-fixture\.[a-f0-9]{12}\.zip$/);
   const opener = page.getByRole("main").getByRole("button").first();
   await opener.focus(); await openLightbox(page.getByRole("dialog"), () => page.keyboard.press("Enter"));

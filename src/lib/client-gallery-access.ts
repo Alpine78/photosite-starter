@@ -13,6 +13,8 @@ export const CLIENT_GALLERY_DEADLINE_FIXTURE_HANDLE = "b".repeat(32);
 export const CLIENT_GALLERY_DEADLINE_FIXTURE_INSTANT = "2100-01-02T03:04:05.123Z";
 export const CLIENT_GALLERY_ZIP_FIXTURE_HANDLE = "d".repeat(32);
 /** Tiny synthetic JPEG ZIP, fixture adapter only: exercises native download with no external request. */
+/** The decoded length of the package below, so the shown size is the file's own. */
+const ZIP_FIXTURE_BYTES = 393;
 const ZIP_FIXTURE_URL = "data:application/zip;base64,UEsDBBQAAAAAAAAAISgr+3mwCwEAAAsBAAAOAAAAaW1hZ2UtMDAwMS5qcGf/2P/bAEMABgQFBgUEBgYFBgcHBggKEAoKCQkKFA4PDBAXFBgYFxQWFhodJR8aGyMcFhYgLCAjJicpKikZHy0wLSgwJSgpKP/bAEMBBwcHCggKEwoKEygaFhooKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKP/AABEIAAEAAQMBIgACEQEDEQH/xAAVAAEBAAAAAAAAAAAAAAAAAAAABv/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AmgAf/9lQSwECFAMUAAAAAAAAACEoK/t5sAsBAAALAQAADgAAAAAAAAAAAAAAgAEAAAAAaW1hZ2UtMDAwMS5qcGdQSwUGAAAAAAEAAQA8AAAANwEAAAAA";
 export const CLIENT_GALLERY_CAPACITY_FIXTURE_HANDLE = "c".repeat(32);
 /** Images without authored alternative text, labelled by position (AB#433). */
@@ -40,7 +42,7 @@ export async function getClientGallery(handle: string, language: string): Promis
     const gallery: ClientGalleryView = {
       kind: "web",
       ...(handle === CLIENT_GALLERY_ZIP_FIXTURE_HANDLE
-        ? { zipUrl: ZIP_FIXTURE_URL }
+        ? { zipUrl: ZIP_FIXTURE_URL, zipBytes: ZIP_FIXTURE_BYTES }
         : { title: finnish ? "Piilotettu toimitus" : "Unlisted delivery" }),
       ...(handle === CLIENT_GALLERY_DEADLINE_FIXTURE_HANDLE ? {
         availableUntil: CLIENT_GALLERY_DEADLINE_FIXTURE_INSTANT,
@@ -64,6 +66,8 @@ export async function getClientGallery(handle: string, language: string): Promis
         alt: `${name} ${index + 1}`, enquiryAllowed: false,
       })) };
     }
+    // The package holds exactly the page's photographs, as a real delivery does (AB#435): one entry, one image.
+    if (handle === CLIENT_GALLERY_ZIP_FIXTURE_HANDLE) return { ...gallery, images: gallery.images.slice(0, 1) };
     if (handle === CLIENT_GALLERY_NO_ALT_FIXTURE_HANDLE) return { ...gallery, images: gallery.images.map((image) => ({ ...image, alt: "" })) };
     return handle !== CLIENT_GALLERY_CAPACITY_FIXTURE_HANDLE ? gallery : {
       ...gallery,

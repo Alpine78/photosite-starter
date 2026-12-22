@@ -422,6 +422,7 @@ time; the Production set is never fetched by the Preview job.
 | `SITE_CANONICAL_BASE_URL`                      | a fixed non-production origin — see below            | the production origin                   |
 | `SITE_DEFAULT_SOCIAL_IMAGE` and its dimensions | same as production                                   | the launch social image                 |
 | `SITE_ROBOTS_DISALLOWED_AGENTS`                | unset (Preview's `robots.txt` already disallows everyone) | optional: crawlers to keep off the whole site — see below |
+| `SITE_TIME_ZONE`                               | same as production                                   | the zone visitors read times in, `Europe/Helsinki` for the reference deployment — see below |
 | `SITE_ANALYTICS`                               | unset (a `preview` stage ignores it)                 | unset, or `vercel` once the owner enables page-view statistics — see below |
 | `SITE_SPEED_INSIGHTS`                          | unset (a `preview` stage ignores it)                 | `vercel` on the reference deployment since 2026-10-20 (AB#376); unset for a clone until it runs the same checks — see below |
 | `CONTACT_DELIVERY_ADAPTER`                     | `sink`                                               | `resend`                                |
@@ -469,6 +470,14 @@ publishing the project's demo photographs as a photographer's own work, or accep
 enquiry that is silently discarded, are failures worth failing the build over. Preview is
 where both are legitimate — its contact tests go to a sink, with synthetic data, and never
 to the owner's mailbox.
+
+`SITE_TIME_ZONE` (AB#435) is the named IANA time zone, such as `Europe/Helsinki`, in which the
+site shows a moment to visitors: today the closing time of a client delivery gallery, as a local
+date and minute with no zone label. Unset means `UTC`. A numeric offset such as `+03:00` is
+refused, because it would ignore daylight saving, and so is a name the runtime does not know.
+It is read at request time, so a change takes effect on the next deployment of the setting.
+The reference deployment's owner sets it to `Europe/Helsinki` in Preview and Production; until
+then the page shows UTC.
 
 `SITE_ROBOTS_DISALLOWED_AGENTS` (AB#181) is a comma-separated list of crawler tokens that
 production `robots.txt` disallows from the whole site, for crawlers that bring no visitors

@@ -104,6 +104,31 @@ describe("loadDeploymentConfig", () => {
     );
   });
 
+  describe("visitor time zone (AB#435)", () => {
+    const load = (value: string | undefined) =>
+      loadDeploymentConfig({ ...validEnvironment, SITE_TIME_ZONE: value }).timeZone;
+
+    it("keeps UTC unless a deployment chooses a zone", () => {
+      expect(load(undefined)).toBe("UTC");
+      expect(load("  ")).toBe("UTC");
+    });
+
+    it("accepts named IANA zones", () => {
+      expect(load(" Europe/Helsinki ")).toBe("Europe/Helsinki");
+      expect(load("America/Argentina/Buenos_Aires")).toBe("America/Argentina/Buenos_Aires");
+      expect(load("UTC")).toBe("UTC");
+    });
+
+    it.each([
+      ["a numeric offset, which ignores daylight saving", "+03:00"],
+      ["a signed hour offset", "-05"],
+      ["an unknown zone", "Europe/Atlantis"],
+      ["a path traversal", "Europe/../UTC"],
+    ])("refuses %s", (_label, value) => {
+      expect(() => load(value)).toThrow(/SITE_TIME_ZONE/);
+    });
+  });
+
   describe("robots.txt disallowed crawlers (AB#181)", () => {
     const load = (value: string | undefined) =>
       loadDeploymentConfig({
