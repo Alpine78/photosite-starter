@@ -56,6 +56,45 @@ for (const locale of [appUnderTestEnvironment.SITE_LOCALE, PREFIXED_LOCALE.prefi
     await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0);
     expect(externalRequests).toEqual([]);
   });
+  test(`delivery images ${locale} sit in equal-height rows at native ratios (AB#434)`, async ({ page, externalRequests }) => {
+    const mixedRoute = `/client-gallery/${"a".repeat(32)}?locale=${locale}`;
+    for (const [width, expectedRowSizes] of [[1280, [4, 2]], [800, [3, 3]], [390, [1, 1, 1, 1, 1, 1]]] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      expect((await page.goto(mixedRoute))?.status()).toBe(200);
+      const images = page.getByRole("main").getByRole("img"); await expect(images).toHaveCount(6);
+      // Lazy images load only near the viewport: bring each in, and compare against the loaded file.
+      for (const image of await images.all()) {
+        await image.scrollIntoViewIfNeeded();
+        await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
+      }
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const measure = async () => images.evaluateAll((nodes) => (nodes as HTMLImageElement[]).map((node) => {
+        const box = node.getBoundingClientRect();
+        return { x: box.x, y: box.y + window.scrollY, width: box.width, height: box.height,
+          declared: Number(node.getAttribute("width")) / Number(node.getAttribute("height")),
+          natural: node.naturalWidth / node.naturalHeight, naturalWidth: node.naturalWidth };
+      }));
+      // Wait for the layout the page itself settles into: the rows the engine must produce.
+      let boxes: Awaited<ReturnType<typeof measure>> = [];
+      await expect(async () => {
+        boxes = await measure();
+        const rows: (typeof boxes)[] = [];
+        for (const box of boxes) { const row = rows.find((candidate) => Math.abs(candidate[0].y - box.y) <= 1); if (row) row.push(box); else rows.push([box]); }
+        expect(rows.map((row) => row.length)).toEqual(expectedRowSizes);
+        for (const row of rows) for (const box of row) expect(Math.abs(box.height - row[0].height)).toBeLessThan(1);
+        // Side by side, left to right: a row whose horizontal offsets stopped applying would stack.
+        for (const row of rows) for (let i = 1; i < row.length; i += 1) expect(row[i].x).toBeGreaterThanOrEqual(row[i - 1].x + row[i - 1].width - 0.5);
+      }).toPass({ timeout: 10_000 });
+      for (const box of boxes) {
+        expect(Math.abs(box.declared - box.natural) / box.natural).toBeLessThan(0.01); // declared size is the file's own
+        expect(Math.abs(box.width / box.height - box.natural) / box.natural).toBeLessThan(0.01); // never cropped or stretched
+        expect(box.width).toBeLessThanOrEqual(box.naturalWidth + 0.5); // never upscaled
+        expect(box.x + box.width).toBeLessThanOrEqual(width + 0.5); // no horizontal overflow
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    }
+    expect(externalRequests).toEqual([]);
+  });
   test(`whole delivery ZIP ${locale} downloads one complete native package`, async ({ page, externalRequests }) => {
     const response = await page.goto(`/client-gallery/${"d".repeat(32)}?locale=${locale}`);
     expect(response?.status()).toBe(200);

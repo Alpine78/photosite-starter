@@ -245,6 +245,26 @@ cropped. In landscape, the existing bands already compose an equal-height row
 column thresholds, so a landscape phone below 56rem of container shows two
 masonry columns.
 
+## Client delivery page (AB#434)
+
+A new unlisted delivery gallery (`/client-gallery/[handle]`) lays its photographs out
+in justified rows of equal height, using the same engine and `gallery-justified.css` as
+the curated and inline galleries. `ClientGalleryJustifiedList` uses
+`clientGalleryJustifiedLayout`, which calls `miniGalleryJustifiedLayout` with each image's
+declared pixel size and the default 16px root font: that variant bounds a row's height by
+its smallest image's own height, so a photograph is never shown beyond its own resolution,
+cropped or stretched, and each cell keeps the native ratio. At the default root font,
+renditions smaller than 3rem in either dimension get their own rows. Photographs whose
+cells would be narrower than 3rem at the fitted height at the band's narrow edge also
+move to their own rows, and the remaining runs are regrouped until all shared cells
+meet that minimum. Below 34rem of container each image is its own row at the column
+width, bounded by 80svh. The rows are computed on the server from the declared dimensions
+and need no JavaScript or measurement. The container is the 69rem justified maximum, left
+aligned in the page. The lightbox, labels, ZIP link, notices and response headers are
+unchanged, and the rows are not a fixed number of columns. Retained legacy delivery galleries
+keep their previous grid. Delivery photographs are the page's own public files, not optimizer
+output, so no `sizes` profile applies.
+
 ## Loading more images (AB#374)
 
 A gallery longer than one bounded page (24 items) continues in one of three

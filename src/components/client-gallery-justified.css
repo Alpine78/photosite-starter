@@ -1,0 +1,11 @@
+/* AB#434: the picture's width is the engine's bounded image width, never wider than
+   the image's own pixels; a multi-image row's cell is already the native-ratio width. */
+.client-gallery-justified__picture { width: var(--j-single-image-width); }
+/* A rounded optimizer-free ratio from the declared pixel size keeps the frame exact. */
+.client-gallery-justified img { aspect-ratio: var(--client-image-ratio); }
+@container (min-width: 34rem) {
+  .client-gallery-justified__picture { width: var(--j2-image-width); }
+}
+@container (min-width: 56rem) {
+  .client-gallery-justified__picture { width: var(--j3-image-width); }
+}

@@ -17,6 +17,8 @@ const ZIP_FIXTURE_URL = "data:application/zip;base64,UEsDBBQAAAAAAAAAISgr+3mwCwE
 export const CLIENT_GALLERY_CAPACITY_FIXTURE_HANDLE = "c".repeat(32);
 /** Images without authored alternative text, labelled by position (AB#433). */
 export const CLIENT_GALLERY_NO_ALT_FIXTURE_HANDLE = "f".repeat(32);
+/** Mixed portrait, landscape and square images, to check equal-height rows (AB#434). */
+export const CLIENT_GALLERY_MIXED_FIXTURE_HANDLE = "a".repeat(32);
 /** The synthetic document behind CLIENT_GALLERY_FIXTURE_HANDLE, for proof replacement fixtures. */
 export const CLIENT_GALLERY_FIXTURE_ID = "client-fixture";
 
@@ -33,7 +35,7 @@ export async function getClientGallery(handle: string, language: string): Promis
   if (adapter === "off") return undefined;
   if (adapter === "fixture") {
     if (handle === "9".repeat(32)) throw new Error("Synthetic client gallery failure");
-    if (![CLIENT_GALLERY_FIXTURE_HANDLE, CLIENT_GALLERY_DEADLINE_FIXTURE_HANDLE, CLIENT_GALLERY_CAPACITY_FIXTURE_HANDLE, CLIENT_GALLERY_ZIP_FIXTURE_HANDLE, CLIENT_GALLERY_NO_ALT_FIXTURE_HANDLE].includes(handle)) return undefined;
+    if (![CLIENT_GALLERY_FIXTURE_HANDLE, CLIENT_GALLERY_DEADLINE_FIXTURE_HANDLE, CLIENT_GALLERY_CAPACITY_FIXTURE_HANDLE, CLIENT_GALLERY_ZIP_FIXTURE_HANDLE, CLIENT_GALLERY_NO_ALT_FIXTURE_HANDLE, CLIENT_GALLERY_MIXED_FIXTURE_HANDLE].includes(handle)) return undefined;
     const finnish = language.toLowerCase().split("-")[0] === "fi";
     const gallery: ClientGalleryView = {
       kind: "web",
@@ -50,6 +52,18 @@ export async function getClientGallery(handle: string, language: string): Promis
         { itemId: "client-portrait", mediaId: "client-portrait", src: "/gallery/layout-portrait.682a067b563a.webp", width: 256, height: 2048, alt: finnish ? "Geometrinen muotokuva" : "Geometric portrait", enquiryAllowed: false },
       ],
     };
+    if (handle === CLIENT_GALLERY_MIXED_FIXTURE_HANDLE) {
+      // Real pixel sizes of the shared synthetic public images, so no ratio is invented.
+      const mixed = [
+        ["coast", "coastal-landscape.1683eecb7e65", 1536, 1024], ["forest", "forest-stream.4707752d81a6", 1024, 1536],
+        ["marsh", "open-marsh.e679c408d1ee", 1536, 1024], ["birch", "misty-birch.dac688b96d85", 1024, 1536],
+        ["reeds", "lakeside-reeds.ddbe8db0379c", 1254, 1254], ["lichen", "lichen-stones.013e44e81dda", 1254, 1254],
+      ] as const;
+      return { ...gallery, images: mixed.map(([name, file, width, height], index) => ({
+        itemId: `client-mixed-${name}`, mediaId: `client-mixed-${name}`, src: `/gallery/${file}.webp`, width, height,
+        alt: `${name} ${index + 1}`, enquiryAllowed: false,
+      })) };
+    }
     if (handle === CLIENT_GALLERY_NO_ALT_FIXTURE_HANDLE) return { ...gallery, images: gallery.images.map((image) => ({ ...image, alt: "" })) };
     return handle !== CLIENT_GALLERY_CAPACITY_FIXTURE_HANDLE ? gallery : {
       ...gallery,
