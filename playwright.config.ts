@@ -5,6 +5,7 @@ import {
   HARNESS_HOSTNAME,
   HARNESS_PORT,
 } from "./e2e/support/harness-environment";
+import { SINGLE_ENGINE_SPECS } from "./e2e/support/single-engine-specs";
 
 /**
  * Public-journey test harness.
@@ -178,7 +179,10 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // Everything except the specs a second engine adds nothing to (AB#424).
+      // Anchored to `e2e/`, so a nested spec that shares a file name still runs.
       name: "mobile-webkit",
+      testIgnore: SINGLE_ENGINE_SPECS.map((name) => `**/e2e/${name}`),
       use: { ...devices["iPhone 15"] },
     },
     {

@@ -297,8 +297,10 @@ npx playwright show-report               # after a failure
 ```
 
 `npm run test:e2e` builds the site and serves it with `next start` on
-`http://127.0.0.1:3100` (Playwright starts and stops it), then runs every spec in two
-projects: desktop Chromium and mobile WebKit. The suite protects the home page, the site
+`http://127.0.0.1:3100` (Playwright starts and stops it), then runs the specs in two
+projects: desktop Chromium and mobile WebKit. Specs that never open the site — request-only
+checks and Studio component checks, listed in `e2e/support/single-engine-specs.ts` — run in
+desktop Chromium only, and a few specs add further engine and viewport projects. The suite protects the home page, the site
 menu's composition and disclosure behavior, the curated gallery route — its grid's
 reading order at every column count, the lightbox, its metadata, its empty state, its
 zoom and pan behaviour — click/tap/keyboard magnification with no crop, a

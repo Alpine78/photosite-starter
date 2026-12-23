@@ -385,18 +385,35 @@ test("a slash variant normalizes before its exact published-service redirect", a
   expect(new URL(redirected.headers().location, baseURL).pathname).toBe(entry.outcome.target);
 });
 
-for (const entry of REMAINING_LEGACY_REDIRECT_ENTRIES) {
-  test(`the final source decision resolves directly from ${entry.source}`, async ({ request, baseURL }) => {
-    if (entry.outcome.kind !== "redirect") throw new Error("expected reviewed redirect");
-    const response = await request.get(`${entry.source}?4738&topic=retained&legacy-notice=untrusted`, { maxRedirects: 0 });
-    expect(response.status()).toBe(301);
-    const location = new URL(response.headers().location, baseURL);
-    expect(location.pathname).toBe(entry.outcome.target);
-    expect(location.searchParams.has("4738")).toBe(true);
-    expect(location.searchParams.get("topic")).toBe("retained");
-    expect(location.searchParams.getAll("legacy-notice")).toEqual(entry.outcome.fallbackNotice ? ["content-unavailable"] : ["untrusted"]);
-  });
-}
+test("every final source decision resolves directly from its own source", async ({ request, baseURL }, testInfo) => {
+  test.skip(REMAINING_LEGACY_REDIRECT_ENTRIES.length === 0, "no final legacy source decisions in this clone");
+  // The rows share one test budget, so it grows with the list; the per-request
+  // limit equals the configured `actionTimeout` and keeps one hung row bounded.
+  const requestTimeout = 10_000;
+  testInfo.setTimeout(testInfo.timeout + REMAINING_LEGACY_REDIRECT_ENTRIES.length * requestTimeout);
+  // One test for the whole list (AB#424). Each row is its own step with soft
+  // assertions, so one wrong row names its source and does not hide the others.
+  for (const { source, outcome } of REMAINING_LEGACY_REDIRECT_ENTRIES) {
+    await test.step(source, async () => {
+      try {
+        if (outcome.kind !== "redirect") throw new Error("expected a reviewed redirect");
+        const response = await request.get(`${source}?4738&topic=retained&legacy-notice=untrusted`, {
+          maxRedirects: 0,
+          timeout: requestTimeout,
+        });
+        expect.soft(response.status(), source).toBe(301);
+        const location = new URL(response.headers().location ?? "", baseURL);
+        expect.soft(location.pathname, source).toBe(outcome.target);
+        expect.soft(location.searchParams.has("4738"), source).toBe(true);
+        expect.soft(location.searchParams.get("topic"), source).toBe("retained");
+        expect.soft(location.searchParams.getAll("legacy-notice"), source).toEqual(outcome.fallbackNotice ? ["content-unavailable"] : ["untrusted"]);
+      } catch (error) {
+        // A failed request or an unparseable Location must not end the loop.
+        expect.soft(error, source).toBeUndefined();
+      }
+    });
+  }
+});
 
 test("a pending legacy path has no decided outcome yet and answers the ordinary 404", async ({
   page,
