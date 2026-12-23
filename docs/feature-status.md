@@ -2,6 +2,46 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Single-engine journey specs, 2026-12-23 — AB#424 **Active**: five Studio component specs and four
+wholly request-only specs, listed in `e2e/support/single-engine-specs.ts`, now run in
+`desktop-chromium` only; every spec that opens the site keeps both main projects. The 37 final
+legacy source decisions are one test with a step and source-named soft assertions per row. The
+matrix went from 2 030 to 1 867 tests. The four keyword-selection spellings stay separate tests:
+they take under half a second in total, and grouping them needed its own timeout and error handling.
+Shares are of summed test time over all 15 projects, four workers, no retries used:
+
+| Run | Tests | Playwright duration | Summed test time | mobile-webkit | desktop-chromium | 13 targeted projects |
+| --- | --- | --- | --- | --- | --- | --- |
+| CI 1776, before | 2 030 | 14.0 min | 3 197 s | 58.0 % | 28.8 % | 13.2 % |
+| CI 1779, before | 2 030 | 14.4 min | 3 305 s | 58.5 % | 28.7 % | 12.8 % |
+| CI 1780, before | 2 030 | 13.2 min | 3 000 s | 56.1 % | 28.4 % | 15.6 % |
+| Local, CI settings, after | 1 867 | 14.2 min | 3 264 s | 60.1 % | 26.8 % | 13.1 % |
+
+Baseline share of each project before the change (CI 1776 / 1779 / 1780, %):
+
+| Project | 1776 | 1779 | 1780 |
+| --- | --- | --- | --- |
+| mobile-webkit | 58.0 | 58.5 | 56.1 |
+| desktop-chromium | 28.8 | 28.7 | 28.4 |
+| desktop-webkit-reading-position | 1.7 | 1.7 | 2.4 |
+| desktop-webkit-body-images | 1.7 | 1.6 | 1.9 |
+| mobile-chromium-lightbox | 1.4 | 1.4 | 1.4 |
+| mobile-chromium-reading-position | 1.2 | 1.1 | 1.7 |
+| desktop-webkit-article-sections | 1.3 | 1.2 | 1.4 |
+| desktop-webkit-contents | 1.1 | 1.1 | 1.4 |
+| desktop-webkit-reading-address | 1.2 | 1.2 | 1.1 |
+| mobile-chromium-body-images | 1.1 | 1.1 | 1.3 |
+| desktop-webkit-tab-fragment | 0.8 | 0.8 | 1.0 |
+| mobile-chromium-article-sections | 0.6 | 0.6 | 0.7 |
+| mobile-chromium-tab-fragment | 0.4 | 0.4 | 0.5 |
+| mobile-chromium-comparison | 0.4 | 0.4 | 0.4 |
+| mobile-chromium-reading-address | 0.2 | 0.2 | 0.2 |
+
+The Studio specs' removed mobile WebKit runs summed 58–66 s before the change, roughly 15 s of
+wall time over four workers. That is smaller than the variation between runs, so **no shorter
+journey duration was measured**; the gain is fewer redundant tests. The time is in the specs
+that open the site in mobile WebKit.
+
 Client delivery page redesign, 2026-12-22 — AB#435 **Active**: `/client-gallery/[handle]` now
 sits inside the public site header and footer (`RestrictedSiteRoot`), which never mounts the
 opt-in measurement scripts and falls back to the bare document shell, logged without detail,
