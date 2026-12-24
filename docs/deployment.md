@@ -1395,6 +1395,16 @@ suites. A second job in the same stage, `Studio`, checks the standalone Studio o
 dependency tree: `typecheck`, `schema:validate` and `build` with synthetic settings
 (no customer content, never deployed from CI).
 
+A pull request that changes only Markdown under `docs/` skips the Playwright steps and
+keeps every other gate (AB#423). `scripts/detect-ci-journey-scope.mts` compares GitHub's
+merge commit with its first parent, which is why the job checks out two commits deep. Any
+other changed path, a push to `main`, or a change that cannot be determined runs the full
+suite; the step's log states the decision. `src/app/globals.css` excludes `docs/` from
+Tailwind's class scan, so documentation text cannot change the stylesheet the journeys test. The status check still completes, because the
+pipeline itself always runs. Before the change such pull requests took 1 081 s and 1 178 s
+for the whole Verify stage (runs 1746 and 1769), of which the journeys were 843 s and 940 s.
+In a pull request, Playwright also stops after 20 failed tests; `main` always runs to the end.
+
 After a failed Verify step, browser diagnostics are published only when the
 `playwright-report` directory exists (AB#333). Since AB#377 they are also published
 after a green run in which a test passed only on retry: the JSON reporter writes

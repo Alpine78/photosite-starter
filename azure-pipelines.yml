@@ -67,10 +67,24 @@ stages:
         workspace:
           clean: all
         steps:
+          # Depth 2 fetches the parents of GitHub's pull-request merge commit, which
+          # the journey decision below compares against.
+          - checkout: self
+            fetchDepth: 2
+
           - task: UseNode@1
             inputs:
               version: $(nodeVersion)
             displayName: "Use pinned Node.js"
+
+          # AB#423: a pull request that changes only Markdown under docs/ skips the
+          # Playwright steps below, and nothing else. Every other run, and any run
+          # whose changes cannot be determined, keeps them: the steps are skipped only
+          # on an explicit "false". A `paths` filter on the trigger would instead leave
+          # the pull request's status check pending.
+          - script: |
+              node scripts/detect-ci-journey-scope.mts
+            displayName: "Decide whether journeys are needed"
 
           - script: |
               set -e
@@ -133,6 +147,7 @@ stages:
           # packages once instead of asking for that on every run.
           - script: |
               npx playwright install chromium webkit
+            condition: and(succeeded(), ne(variables['journeysRequired'], 'false'))
             displayName: "Install Playwright browsers"
 
           # Runs its own production build through the Playwright webServer, with the
@@ -141,10 +156,11 @@ stages:
           # pipeline secret is passed in: the suite must reach no external service.
           - script: |
               npm run test:e2e -- --workers=$(ciE2eWorkers)
+            condition: and(succeeded(), ne(variables['journeysRequired'], 'false'))
             displayName: "End-to-end smoke tests"
 
           - task: PublishTestResults@2
-            condition: succeededOrFailed()
+            condition: and(succeededOrFailed(), ne(variables['journeysRequired'], 'false'))
             displayName: "Publish end-to-end results"
             inputs:
               testResultsFormat: "JUnit"

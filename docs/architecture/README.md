@@ -100,7 +100,8 @@ checks.
 Every push and pull request to `main` runs the full quality gate: lint, the browser-free
 Vitest suite, this diagram check, a production build on fixture settings, and the
 Playwright public-journey suite against a real production build. None of those steps
-reaches an external service, by design.
+reaches an external service, by design. One exception: a pull request that changes only
+Markdown under `docs/` skips the Playwright suite and keeps the rest (AB#423).
 
 Two things in this flow are easy to lose when reading the YAML, and both are
 [ADR-0004 §3](../adr/0004-reference-production-host-and-ownership-boundary.md)
