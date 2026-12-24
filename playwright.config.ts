@@ -82,6 +82,9 @@ export default defineConfig({
   retries: isContinuousIntegration ? 1 : 0,
   // A `test.only` left in a commit would silently shrink the gate.
   forbidOnly: isContinuousIntegration,
+  // AB#423: a broadly broken pull request stops early instead of retrying and
+  // timing out its way through the whole suite. Main always runs to the end.
+  maxFailures: process.env.BUILD_REASON === "PullRequest" ? 20 : 0,
   /**
    * Bounds a hung pipeline job. Unset locally, where a debugging session is
    * allowed to take as long as it takes.

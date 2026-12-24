@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Automatic source detection would otherwise turn class-like words in the
+   documentation into shipped rules. CI also relies on this: a pull request that
+   changes only Markdown under docs/ skips the journeys (AB#423). */
+@source not "../../docs";
+
 /* Reserve the measured bars for anchor jumps and browser focus scrolling,
    including an upward jump that reveals bars which were hidden beforehand.
    With no script the properties are absent and the original layout applies. */

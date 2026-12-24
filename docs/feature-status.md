@@ -2,7 +2,14 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
-Single-engine journey specs, 2026-12-23 — AB#424 **Active**: five Studio component specs and four
+Documentation-only pull requests skip the journeys, 2026-12-23 — AB#423 **Active**: a pull
+request whose every changed path is Markdown under `docs/` no longer runs the Playwright
+steps; anything else, including an undeterminable change, does. Playwright stops after 20
+failed tests in a pull request only. The before durations are in
+[deployment](deployment.md#what-the-pipeline-does). The after duration has to come from the
+first documentation-only pull request opened after this merges, so it is not recorded yet.
+
+Single-engine journey specs, 2026-12-23 — AB#424 **Closed** (PR #710 merged 2026-12-23): five Studio component specs and four
 wholly request-only specs, listed in `e2e/support/single-engine-specs.ts`, now run in
 `desktop-chromium` only; every spec that opens the site keeps both main projects. The 37 final
 legacy source decisions are one test with a step and source-named soft assertions per row. The

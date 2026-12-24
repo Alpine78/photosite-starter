@@ -351,7 +351,8 @@ rollback rehearsal and handoff; monitoring is not declared verified by this draf
 
 **Quality gates** run on every push and pull request to `main`: lint, browser-free tests,
 the [architecture diagram](docs/architecture/README.md) check, the production build, and
-the Playwright smoke suite. Test results are published on every
+the Playwright smoke suite, which a pull request that changes only Markdown under `docs/`
+skips. Test results are published on every
 run; traces and screenshots are published as a pipeline artifact when the suite fails.
 
 **Preview release candidate** deploys `main` to the site owner's own Vercel project after
