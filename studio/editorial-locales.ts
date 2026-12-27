@@ -1,4 +1,4 @@
-import { defineLocaleResourceBundle } from "sanity";
+import { defineLocaleResourceBundle } from "sanity/i18n";
 import { languageChoiceName } from "./language-choice";
 
 export const EDITORIAL_LOCALE_NAMESPACE = "photosite-editorial";

@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
-import { useClient, useCurrentLocale, type DocumentActionComponent, type Mutation } from "sanity";
+import { useClient, type DocumentActionComponent, type Mutation } from "sanity";
+import { useCurrentLocale } from "sanity/i18n";
 import { STUDIO_VALIDATION_API_VERSION } from "../sanity/schemas/validation";
 import { studioSettings } from "./environment";
 import {

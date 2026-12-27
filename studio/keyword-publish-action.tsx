@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { Text } from "@sanity/ui";
-import { useClient, useCurrentLocale, useSyncState, useValidationStatus, type DocumentActionComponent, type Mutation } from "sanity";
+import { useClient, type DocumentActionComponent, type Mutation } from "sanity";
+import { useCurrentLocale } from "sanity/i18n";
+import { useSyncState, useValidationStatus } from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy";
 import { STUDIO_VALIDATION_API_VERSION } from "../sanity/schemas/validation";
 import { studioValidationMessage } from "./interface-locales";
 import {
@@ -12,7 +14,7 @@ import {
 export const PublishKeywordAction: DocumentActionComponent = (props) => {
   const { id: locale } = useCurrentLocale(), copy = keywordPublishCopy(locale);
   const client = useClient({ apiVersion: STUDIO_VALIDATION_API_VERSION });
-  const validation = useValidationStatus(props.draft?._id ?? props.id, props.type, true), sync = useSyncState(props.id, props.type);
+  const validation = useValidationStatus(props.draft?._id ?? props.id, props.type, { listener: "document" }), sync = useSyncState(props.id, props.type);
   const [pending, setPending] = useState(false), [message, setMessage] = useState<string>();
   const [plan, setPlan] = useState<KeywordPublishPlan>();
   const busy = useRef(false);

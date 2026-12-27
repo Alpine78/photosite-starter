@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useCurrentLocale, type DocumentActionComponent } from "sanity";
+import type { DocumentActionComponent } from "sanity";
+import { useCurrentLocale } from "sanity/i18n";
 import { studioSettings } from "./environment";
 import { clientGalleryShareCopy, publishedClientGalleryHandle } from "./client-gallery-share";
 import { GalleryLinkDialog } from "./client-gallery-share-dialog";

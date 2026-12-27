@@ -1,4 +1,4 @@
-import { defineLocaleResourceBundle } from "sanity";
+import { defineLocaleResourceBundle } from "sanity/i18n";
 import { coreFinnishAdditions } from "./core-locales-fi";
 
 /** Additions only. The pinned Finnish plugin supplies the remaining core text. */

@@ -9,10 +9,11 @@ let server: ViteDevServer;
 let renderView: (props: ReturnType<typeof existingImageViewFixture>, scheme?: "light" | "dark") => string;
 const studioRequire = createRequire(resolve("studio/package.json"));
 // The installed reset imported by sanity/lib/index.js -> ui5/styles.css, without its remote fonts.
+// It applies only inside a `sui-` element, which in the Studio wraps every form and dialog; here the body is one.
 const reset = readFileSync(resolve(dirname(studioRequire.resolve("ui5/package.json")), "src/css/global/reset.css"), "utf8");
 const uiStyles = readFileSync(resolve(dirname(studioRequire.resolve("@sanity/ui/package.json")), "dist/styles.css"), "utf8");
 function studioDocument(locale: string, props: ReturnType<typeof existingImageViewFixture>, scheme: "light" | "dark" = "light") {
-  return `<!doctype html><html lang="${locale}"><head><style>${reset}${uiStyles}</style></head><body>${renderView(props, scheme)}</body></html>`;
+  return `<!doctype html><html lang="${locale}"><head><style>${reset}${uiStyles}</style></head><body class="sui-Box">${renderView(props, scheme)}</body></html>`;
 }
 let copy: (locale: string) => { opener: string; close: string; clear: string; add: string; retry: string; more: string; cutoff: string; cutoffHelp: string; search: string; cleared: string; image: (i: number, n: number, row: ReturnType<typeof existingImageViewFixture>["state"]["rows"][number]) => string };
 test.beforeAll(async () => {

@@ -1,5 +1,6 @@
 import { createElement, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
-import { insert, setIfMissing, useClient, useCurrentLocale, useFormValue, type ArrayOfObjectsInputProps } from "sanity";
+import { insert, setIfMissing, useClient, useFormValue, type ArrayOfObjectsInputProps } from "sanity";
+import { useCurrentLocale } from "sanity/i18n";
 import type { SchemaFieldDefinition, SchemaTypeDefinition } from "../sanity/schemas/schema-types";
 import { STUDIO_VALIDATION_API_VERSION } from "../sanity/schemas/validation";
 import { createExistingImageController, type ExistingImageScope, type NewClientItem } from "./existing-client-web-images";

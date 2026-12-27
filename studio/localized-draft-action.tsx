@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Box, Button, Card, Flex, Heading, Radio, Spinner, Stack, Text } from "@sanity/ui";
-import { useClient, useCurrentLocale, type DocumentActionComponent, type DocumentActionProps } from "sanity";
+import { useClient, type DocumentActionComponent, type DocumentActionProps } from "sanity";
+import { useCurrentLocale } from "sanity/i18n";
 import { useRouter } from "sanity/router";
 import { createLocalizedDraftPort } from "./localized-draft-port";
 import { transactionSyncLocked } from "./editor-lock";

@@ -6,7 +6,7 @@ import { coreEnglishSource } from "./core-locales-source";
 const tokens = (value: string) => (value.match(/\{\{[^}]+\}\}|<\/?[A-Z][^>]*>/g) ?? []).sort();
 
 describe("pinned Finnish core additions", () => {
-  it("covers the 159 inventoried keys with unchanged interpolation and markup", () => {
+  it("covers the 120 inventoried keys with unchanged interpolation and markup", () => {
     expect(Object.keys(coreFinnishAdditions).sort()).toEqual(Object.keys(coreEnglishSource).sort());
     let count = 0;
     for (const namespace of Object.keys(coreEnglishSource) as (keyof typeof coreEnglishSource)[]) {
@@ -19,7 +19,7 @@ describe("pinned Finnish core additions", () => {
         count++;
       }
     }
-    expect(count).toBe(159);
+    expect(count).toBe(120);
   });
   it("renders added keys, plurals and unknown-key fallback through the installed translation engine", async () => {
     const engine = createInstance();
@@ -30,13 +30,13 @@ describe("pinned Finnish core additions", () => {
         "en-US": { ...coreEnglishSource, studio: { ...coreEnglishSource.studio, "future-message": "English fallback" } },
       },
     });
-    expect(engine.t("common.error", { ns: "studio" })).toBe("Virhe");
+    expect(engine.t("document-group.selected-count", { ns: "studio", count: 3 })).toBe("3 valittu");
     expect(engine.t("future-message", { ns: "studio" })).toBe("English fallback");
-    const plural = engine.t("inputs.array.action.show-all-items", { ns: "studio", count: 7 });
+    const plural = engine.t("overview.action.delete-variant.disabled-hint", { ns: "variants", count: 7 });
     expect(plural).toContain("7");
     expect(plural).not.toContain("{{");
-    expect(engine.t("revert-dialog.confirm-revert.summary-restore", { ns: "releases", count: 1 })).not.toContain("{{");
+    expect(engine.t("overview.action.delete-variant.disabled-hint", { ns: "variants", count: 1 })).not.toContain("{{");
     await engine.changeLanguage("en-US");
-    expect(engine.t("common.error", { ns: "studio" })).toBe("Error");
+    expect(engine.t("document-group.selected-count", { ns: "studio", count: 3 })).toBe("3 selected");
   });
 });

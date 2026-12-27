@@ -14,7 +14,7 @@ import { proofDraftId, proofTermsId, proofVersionsPath, type PublicationRead, ty
 
 const TIMEOUT_MS = 10_000;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
-// The same project-metadata API version used by Sanity Studio 6.18's project store.
+// The same project-metadata API version used by Sanity Studio 7.1's project store.
 const IDENTITY_API_VERSION = "v2021-12-15";
 
 export type SanityCallOptions = Readonly<{ config: SanityConfig; token: string; fetchImplementation?: typeof fetch }>;

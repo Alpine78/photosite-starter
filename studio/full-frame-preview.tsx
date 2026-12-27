@@ -1,5 +1,6 @@
 import { createImageUrlBuilder } from "@sanity/image-url";
-import { useCurrentLocale, type PreviewProps } from "sanity";
+import type { PreviewProps } from "sanity";
+import { useCurrentLocale } from "sanity/i18n";
 import { studioSettings } from "./environment";
 import { localizedEditorialPreview } from "./localized-preview";
 import { previewImageId } from "./preview-image";

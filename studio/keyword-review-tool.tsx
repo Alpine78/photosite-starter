@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Box, Button, Card, Checkbox, Flex, Heading, Select, Spinner, Stack, Text, TextInput } from "@sanity/ui";
-import { useClient, useCurrentLocale, type Mutation } from "sanity";
+import { useClient, type Mutation } from "sanity";
+import { useCurrentLocale } from "sanity/i18n";
 import { useRouter } from "sanity/router";
 
 import { STUDIO_VALIDATION_API_VERSION } from "../sanity/schemas/validation";

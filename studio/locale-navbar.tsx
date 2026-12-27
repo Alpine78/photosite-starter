@@ -1,9 +1,11 @@
 import { Flex, Stack } from "@sanity/ui";
-import { type NavbarProps, type ToolMenuProps, useCurrentLocale, useLocale } from "sanity";
+import type { NavbarProps, ToolMenuProps } from "sanity";
+import { useCurrentLocale } from "sanity/i18n";
+import { useLocale } from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy";
 import { LocaleMenu, LocaleSwitchProvider, useDocumentLanguage } from "./locale-menu";
 
 /**
- * Sanity 6.18.0 disables its built-in locale menu. Keep this bridge version-pinned.
+ * Sanity 7.1.0 disables its built-in locale menu. Keep this bridge version-pinned.
  * The navbar owns the shared switch state; the menu itself sits in the tool menu, so it
  * shares the navbar row on wide screens and moves into the drawer with the tools.
  */

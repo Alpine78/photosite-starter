@@ -1,4 +1,5 @@
-import { set, useCurrentLocale, type FieldProps, type InputProps, type StringInputProps } from "sanity";
+import { set, type FieldProps, type InputProps, type StringInputProps } from "sanity";
+import { useCurrentLocale } from "sanity/i18n";
 import { studioInterfaceText } from "./interface-locales";
 import { offersLanguageChoice } from "./language-choice";
 import { LanguageChoice } from "./language-choice-input";
