@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { getPublishedId, useEditState } from "sanity";
+import { getPublishedId } from "sanity";
+import { useEditState } from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy";
 
 /** `published` is the current published document; `ready: false` until Sanity has answered. */
 export type PublicationState = Readonly<{ ready: boolean; published: Readonly<Record<string, unknown>> | null }>;
@@ -21,7 +22,7 @@ export function WithPublication({ documentId, documentType, children }: Props) {
 }
 
 function Lookup({ publishedId, documentType, children }: Readonly<{ publishedId: string; documentType: string; children: Props["children"] }>) {
-  // `useEditState` is marked internal in Sanity 6.18; it is the Studio's own draft/published pair.
+  // `useEditState` is an internal export in Sanity 7.1; it is the Studio's own draft/published pair.
   const state = useEditState(publishedId, documentType);
   return <>{children({ ready: state.ready, published: state.published as PublicationState["published"] })}</>;
 }

@@ -12,6 +12,7 @@ declare global {
   interface Window { StudioDialogFixture: { mount: typeof mount; state: typeof state; answer: typeof answer; copyDone: typeof copyDone } }
 }
 const studioRequire = createRequire(resolve("studio/package.json"));
+// Inside a `sui-` element, as every form and dialog is in the Studio: the installed reset applies only there.
 const reset = readFileSync(resolve(dirname(studioRequire.resolve("ui5/package.json")), "src/css/global/reset.css"), "utf8");
 const uiStyles = readFileSync(resolve(dirname(studioRequire.resolve("@sanity/ui/package.json")), "dist/styles.css"), "utf8");
 let script: string;
@@ -29,7 +30,7 @@ test.beforeEach(async ({ page }) => {
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   // No navigation, remote fonts, clipboard API or publication endpoint is contacted.
   await page.route("**/*", (route) => route.abort());
-  await page.setContent(`<html><head><style>${reset}${uiStyles}</style></head><body><div id="fixture"></div><input type="checkbox" aria-label="Raw reset witness"></body></html>`);
+  await page.setContent(`<html><head><style>${reset}${uiStyles}</style></head><body class="sui-Box"><div id="fixture"></div><input type="checkbox" aria-label="Raw reset witness"></body></html>`);
   // Negative control: the installed reset strips a raw checkbox of all native chrome, as in AB#413.
   const witness = page.getByRole("checkbox", { name: "Raw reset witness" });
   await expect(witness).toHaveCSS("appearance", "none"); await expect(witness).toHaveCSS("border-top-width", "0px");

@@ -15,9 +15,11 @@ vi.mock("sanity", async (importOriginal) => {
   return {
     ...actual,
     useFormValue: (path: readonly string[]) => native.form[path[0]],
-    useEditState: (id: string, type: string) => { native.useEditState(id, type); return native.edit; },
   };
 });
+vi.mock("sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy", () => ({
+  useEditState: (id: string, type: string) => { native.useEditState(id, type); return native.edit; },
+}));
 // The presentational button is replaced so its props, including the press handler, can be inspected.
 vi.mock("./path-segment-button", () => ({
   PathSegmentGenerate: (props: PathSegmentGenerateProps) => {

@@ -1,20 +1,15 @@
 import { useMemo } from "react";
-import { definePlugin, SourceProvider, WorkspaceProvider, useWorkspace, useSource, useCurrentLocale, type LayoutProps } from "sanity";
+import { definePlugin, useWorkspace, type LayoutProps } from "sanity";
+import { useCurrentLocale } from "sanity/i18n";
+import { WorkspaceProvider } from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy";
 import { localizedSchema } from "./localized-schema";
 
-/** Pinned SDK bridge: SourceProvider/useSource are internal exports in 6.18.0. */
+/** Pinned SDK bridge: WorkspaceProvider is an internal export in 7.1.0. A workspace is one source since v7. */
 export function LocalizedLayout(props: LayoutProps) {
-  const source = useSource();
   const workspace = useWorkspace();
   const { id } = useCurrentLocale();
-  const localized = useMemo(() => ({ ...source, schema: localizedSchema(source.schema, id) }), [source, id]);
-  // Inner list/document providers resolve the selected source from the workspace.
-  const localizedWorkspace = useMemo(() => ({ ...workspace,
-    unstable_sources: workspace.unstable_sources.map((item) => item.name === source.name ? localized : item),
-  }), [workspace, source.name, localized]);
-  return <WorkspaceProvider workspace={localizedWorkspace}>
-    <SourceProvider source={localized}>{props.renderDefault(props)}</SourceProvider>
-  </WorkspaceProvider>;
+  const localized = useMemo(() => ({ ...workspace, schema: localizedSchema(workspace.schema, id) }), [workspace, id]);
+  return <WorkspaceProvider workspace={localized}>{props.renderDefault(props)}</WorkspaceProvider>;
 }
 
 export const localizedPresentation = definePlugin({

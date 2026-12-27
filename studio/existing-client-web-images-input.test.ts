@@ -11,8 +11,11 @@ const native = vi.hoisted(() => ({ fetch: vi.fn(), withConfig: vi.fn(), readOnly
 vi.mock("sanity", async importOriginal => {
   const actual = await importOriginal<typeof import("sanity")>();
   const client = { fetch: native.fetch, config: () => ({ projectId: "fixture01", dataset: "fixture" }), withConfig: (config: unknown) => { native.withConfig(config); return client; } };
-  return { ...actual, useClient: () => client, useFormValue: () => "synthetic-gallery", useCurrentLocale: () => ({ id: "fi-FI" }) };
+  return { ...actual, useClient: () => client, useFormValue: () => "synthetic-gallery" };
 });
+vi.mock("sanity/i18n", async importOriginal => ({
+  ...await importOriginal<typeof import("sanity/i18n")>(), useCurrentLocale: () => ({ id: "fi-FI" }),
+}));
 import { existingClientImagePatches, ExistingClientWebImagesInput, withExistingClientWebImages } from "./existing-client-web-images-input";
 function props(renderDefault = vi.fn(() => createElement("p", null, "Native editing preserved"))) {
   return { path: ["items"], value: undefined, readOnly: native.readOnly, onChange: vi.fn(), renderDefault } as unknown as ArrayOfObjectsInputProps;

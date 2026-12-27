@@ -20,6 +20,7 @@ type Renderers = {
 let server: ViteDevServer, render: Renderers;
 const studioRequire = createRequire(resolve("studio/package.json"));
 // The installed reset imported by sanity/lib/index.js -> ui5/styles.css, without its remote fonts.
+// It applies only inside a `sui-` element, which in the Studio wraps every form and dialog; here the body is one.
 const reset = readFileSync(resolve(dirname(studioRequire.resolve("ui5/package.json")), "src/css/global/reset.css"), "utf8");
 const uiStyles = readFileSync(resolve(dirname(studioRequire.resolve("@sanity/ui/package.json")), "dist/styles.css"), "utf8");
 test.beforeAll(async () => {
@@ -29,7 +30,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => { await server?.close(); });
 
 async function show(page: Page, locale: string, markup: string) {
-  await page.setContent(`<!doctype html><html lang="${locale}"><head><style>${reset}${uiStyles}</style></head><body>${markup}<input type="checkbox" aria-label="Raw reset witness"></body></html>`);
+  await page.setContent(`<!doctype html><html lang="${locale}"><head><style>${reset}${uiStyles}</style></head><body class="sui-Box">${markup}<input type="checkbox" aria-label="Raw reset witness"></body></html>`);
   // Negative control: the installed reset strips a raw checkbox of all native chrome.
   const witness = page.getByRole("checkbox", { name: "Raw reset witness" });
   await expect(witness).toHaveCSS("appearance", "none"); await expect(witness).toHaveCSS("border-top-width", "0px");

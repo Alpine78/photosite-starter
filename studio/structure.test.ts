@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSchema } from "sanity";
-import { createStructureBuilder } from "sanity/structure";
+import { createStructureBuilder } from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/structure";
 import { defineSchemaTypes } from "../sanity/schemas";
 import { editorialStructureFor, LANGUAGE_LIST_FILTER, type EditorialStructureOptions } from "./structure";
 import { withTypeIcon } from "./type-icons";
@@ -12,8 +12,8 @@ type Node = { id: string; type: string; icon?: unknown; schemaType?: { icon?: un
 function build(options: EditorialStructureOptions): Node[] {
   const types = defineSchemaTypes({ datasetVisibility: "public", storyRootPaths: ["/stories"] }).map(withTypeIcon);
   const schema = createSchema({ name: "structure-test", types: types as never });
-  const source = { schema, templates: [], i18n: { t: (key: string) => key }, document: { resolveNewDocumentOptions: () => [] } };
-  const S = createStructureBuilder({ source } as never);
+  const workspace = { schema, templates: [], i18n: { t: (key: string) => key }, document: { resolveNewDocumentOptions: () => [] } };
+  const S = createStructureBuilder({ workspace } as never);
   const root = editorialStructureFor(options)(S, { getClient: () => ({}) } as never) as { serialize(): Node };
   return root.serialize().items ?? [];
 }

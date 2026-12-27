@@ -17,10 +17,14 @@ vi.mock("sanity", async (importOriginal) => {
   return {
     ...actual,
     useFormValue: (path: readonly string[]) => native.form[path[0]],
-    useEditState: (id: string, type: string) => { native.useEditState(id, type); return native.edit; },
-    useCurrentLocale: () => ({ id: native.locale }),
   };
 });
+vi.mock("sanity/i18n", async (importOriginal) => ({
+  ...await importOriginal<typeof import("sanity/i18n")>(), useCurrentLocale: () => ({ id: native.locale }),
+}));
+vi.mock("sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy", () => ({
+  useEditState: (id: string, type: string) => { native.useEditState(id, type); return native.edit; },
+}));
 // The presentational row is replaced so its props can be inspected.
 vi.mock("./technical-field-disclosure", () => ({
   TechnicalFieldDisclosure: (props: TechnicalFieldDisclosureProps) => {

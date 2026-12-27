@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
-import { useClient, useCurrentLocale, useSyncState, useValidationStatus, type DocumentActionComponent } from "sanity";
+import { useClient, type DocumentActionComponent } from "sanity";
+import { useCurrentLocale } from "sanity/i18n";
+import { useSyncState, useValidationStatus } from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy";
 import { STUDIO_VALIDATION_API_VERSION } from "../sanity/schemas/validation";
 import { studioSettings } from "./environment";
 import { proofPublishCopy, proofPublishReadiness, proofRotateReadiness, PROOF_GALLERY_TYPE } from "./proof-publish";
@@ -32,7 +34,7 @@ function useProofDialog() {
 export const PublishProofGalleryAction: DocumentActionComponent = (props) => {
   const { id: locale } = useCurrentLocale(), copy = proofPublishCopy(locale);
   const readToken = useEditorToken(), dialog = useProofDialog();
-  const validation = useValidationStatus(props.draft?._id ?? props.id, props.type, true);
+  const validation = useValidationStatus(props.draft?._id ?? props.id, props.type, { listener: "document" });
   const { isSyncing } = useSyncState(props.id, props.type);
   if (props.type !== PROOF_GALLERY_TYPE) return null;
   const site = studioSettings.clientGallerySite;

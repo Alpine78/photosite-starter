@@ -10,6 +10,7 @@ declare global {
   interface Window { LanguageControlsFixture: { mount: typeof mount; mountLanguageChoice: typeof mountLanguageChoice; mountPathSegment: typeof mountPathSegment; mountTechnicalField: typeof mountTechnicalField; finishChange: typeof finishChange; state: typeof state } }
 }
 const studioRequire = createRequire(resolve("studio/package.json"));
+// Inside a `sui-` element, as every form and dialog is in the Studio: the installed reset applies only there.
 const reset = readFileSync(resolve(dirname(studioRequire.resolve("ui5/package.json")), "src/css/global/reset.css"), "utf8");
 const uiStyles = readFileSync(resolve(dirname(studioRequire.resolve("@sanity/ui/package.json")), "dist/styles.css"), "utf8");
 let script: string;
@@ -28,7 +29,7 @@ test.beforeEach(async ({ page }) => {
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   // No navigation, remote font or locale bundle is contacted.
   await page.route("**/*", (route) => route.abort());
-  await page.setContent(`<html lang="und"><head><style>${reset}${uiStyles}</style></head><body><div id="fixture"></div></body></html>`);
+  await page.setContent(`<html lang="und"><head><style>${reset}${uiStyles}</style></head><body class="sui-Box"><div id="fixture"></div></body></html>`);
   await page.addScriptTag({ content: script });
   consoleErrors.set(page, errors);
 });

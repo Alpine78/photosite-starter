@@ -2,6 +2,14 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Standalone Studio on Sanity 7.1, 2026-12-27 — AB#436 **Active**: the Studio moves from Sanity
+6.18.0 to 7.1.0 with matching companion packages. No schema type or field changes: the extracted
+schema of all 73 project types and the validation results of 105 synthetic documents are identical
+in both versions. The hosted Studio stays on 6.18.0 until the owner deploys, and signed-in editing
+and publishing on 7.1 have not been checked against the real project. See
+[the dated record](dependency-security.md#2026-12-27-studio-on-sanity-71-ab436) and
+[the upgrade notes](../studio/README.md#upgrading-sanity).
+
 Shared daily email ceiling, 2026-12-26 — AB#419 **Active**: contact and enquiry email together are
 limited to 60 sends per UTC day by a compare-and-set counter in one private Sanity document
 ([ADR-0042](adr/0042-shared-daily-email-ceiling.md)). Without its credential, or when Sanity does

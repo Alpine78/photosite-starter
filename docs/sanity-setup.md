@@ -171,7 +171,7 @@ remains evidence of that earlier failure.
 **AB#402 source correction, 2026-10-25:** the route instead reads
 `/v2021-12-15/projects/<configured-project>?includeMembers=true&includeFeatures=false&includeOrganization=false`
 on that same project API host, using the same token. This is the project-metadata
-version used by installed Sanity Studio 6.18's project store. The
+version used by installed Sanity Studio 7.1's project store. The
 [Projects API](https://www.sanity.io/docs/http-reference/projects-api) documents
 the member flags: the returned project ID must match, exactly one member must have
 `isCurrentUser: true`, and that member must have a nonempty ID and `isRobot: false`.

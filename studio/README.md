@@ -35,17 +35,17 @@ new project or dataset.
 
 ## Core interface language
 
-The Studio registers the pinned `@sanity/locale-fi-fi@1.1.40` plugin alongside the
+The Studio registers the pinned `@sanity/locale-fi-fi@1.1.45` plugin alongside the
 existing structure tool. It adds **Suomi (`fi-FI`)** to Sanity's core interface
 locale choices while retaining English (`en-US`). After signing in, use the
 compact language menu (translate icon, current language name) beside the tools on
 the navbar row; on narrow screens it moves into the navigation drawer with them. Its
 accessible name is **Interface language / Käyttöliittymän kieli**, and a failed change
-is announced as an error toast. Sanity 6.18.0 disables its built-in language menu;
+is announced as an error toast. Sanity 7.1.0 disables its built-in language menu;
 `locale-navbar.tsx` holds one shared change at a time for the navbar and places
 `locale-menu.tsx` through the tool-menu extension. The SDK stores the choice
 in its existing per-project preference store. No site-content locale is changed.
-The bridge uses the SDK's exported, internally marked `useLocale` hook: keep the
+The bridge uses the SDK's internal `useLocale` hook (see [Upgrading Sanity](#upgrading-sanity)): keep the
 version pinned and repeat the authenticated switch/reload check on SDK upgrades.
 The same wrapper translates the default Structure/Releases menu titles while
 preserving custom tool titles and all default menu behavior. The HTML language
@@ -62,8 +62,9 @@ their Finnish translations, and the references live in schema code comments.
 The registration API is documented by [Sanity](https://www.sanity.io/docs/studio/localizing-studio-ui)
 and the [Finnish package](https://github.com/sanity-io/locales/tree/main/locales/fi-FI).
 
-This is partial core-UI localization. Against pinned Sanity 6.18.0, the package
-lacks 159 of 2,151 English resource keys; fallback display and Finnish wording
+This is partial core-UI localization. Against pinned Sanity 7.1.0, the package
+lacks 158 of 2,412 English resource keys. The project supplies 120 of them (see
+[Checking Finnish interface text](#checking-finnish-interface-text)); fallback display and Finnish wording
 still need authenticated owner review. Project schema titles/descriptions,
 preview fallbacks and custom validation text remain project-owned source
 strings; the structure-title resources are described below. Authored FI/EN content is independent. Login/hosted chrome and language
@@ -112,8 +113,9 @@ published. Category and gallery-section path segments are typed by hand.
 
 ## Checking Finnish interface text
 
-The project's seven additional core resource bundles fill the 159 missing keys
-observed in the pinned Finnish package. The Finnish core plugin registers the
+The project's four additional core resource bundles fill 120 of the 158 keys missing
+from the pinned Finnish package. The other 38 belong to the beta `variants` tool,
+which this Studio does not enable; they would appear in English. The Finnish core plugin registers the
 language; the navbar above exposes its selection. Adding resource text enables
 no new Studio tool.
 See [the source and engine checks](../docs/audits/ab255-studio-core-locale-additions-2026-10-12.md).
@@ -311,9 +313,39 @@ none of those live checks. See [Sanity installation](https://www.sanity.io/docs/
 [public environment settings](https://www.sanity.io/docs/studio/environment-variables)
 and [hosting](https://www.sanity.io/docs/studio/deployment).
 
+### Upgrading Sanity
+
+The Studio pins Sanity 7.1.0 (AB#436). The hosted Studio keeps the version of its last
+deployment until the owner runs `npm run deploy --prefix studio`. Version 7 needs a
+browser from Baseline 2025 or newer, and `/desk` addresses no longer redirect to the
+structure tool.
+
+Sanity marks some of what this Studio uses as internal and may change it in any
+release. Version 7 moved those names to entry points that say so:
+
+| Entry point | Used for |
+| --- | --- |
+| `sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy` | `useValidationStatus`, `useSyncState`, `useEditState`, `useLocale`, `WorkspaceProvider` |
+| `sanity/_dangerously_use_private_internals_that_do_not_follow_semver/structure` | `createStructureBuilder`, in a test only |
+
+There is no public replacement for them, so repeat these checks on every upgrade, a
+minor version included:
+
+- The custom publish actions must pass `{ listener: "document" }` to
+  `useValidationStatus`. The version 7 default validates only content the server has
+  already saved, so a publish button could follow an older verdict
+  (`publish-actions-validation.test.ts`).
+- `core-locales-source.ts` must still match the installed English text, and new keys
+  missing from the Finnish package need a translation.
+- The interface-language menu and the array drag bridge described in this file must
+  still be needed and still work.
+- Forms and dialogs must still sit inside an element with a `sui-` class. Since version 7
+  Sanity's style reset applies only there, and the components in this folder rely on it.
+  The `e2e/studio-*.spec.ts` fixtures copy that container.
+
 ### Localized array accessibility
 
-The Sanity 6.18.0 array renderer does not forward accessibility options to its
+The Sanity 7.1.0 array renderer does not forward accessibility options to its
 DndContext. The exact Vite alias in sanity.cli.ts supplies localized instructions
 and announcements through that API, re-exporting the native module so sortable
 consumers share its contexts. @dnd-kit/core 6.3.1 was already installed; its direct

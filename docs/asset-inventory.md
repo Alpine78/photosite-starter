@@ -440,14 +440,14 @@ dependency tree. Direct dependencies and verified package license declarations:
 
 | Package | Pinned version | License | Need |
 | --- | --- | --- | --- |
-| `sanity` | 6.18.0 | MIT | Studio framework, native forms, authenticated editing and CLI |
-| `@sanity/image-url` | 2.1.1 | MIT | Bounded full-frame editor thumbnails; already present transitively |
-| `@sanity/locale-fi-fi` | 1.1.40 | MIT | Optional Finnish core-UI language choice (AB#255); authored content and project interface text remain separate |
-| `react`, `react-dom` | 19.3.0 | MIT | Sanity's required compatible React runtime |
-| `@sanity/ui` | ^4.3.1 (locked 4.4.0) | MIT | Already installed through Sanity; declared directly for the language-version dialog (AB#125) so Studio controls follow the Studio theme, including dark mode. The range deliberately matches `sanity`'s own so npm keeps one shared copy: a second copy of a different 4.4.x would collide on class names |
-| `@sanity/icons` | ^5.2.3 (locked 5.4.0) | MIT | Already installed through Sanity and `@sanity/ui`; declared directly for the interface-language menu icons (AB#427). The range matches `sanity`'s own so npm keeps one shared copy. Version 5 exports each icon only from its own subpath (`@sanity/icons/Translate`) |
+| `sanity` | 7.1.0 | MIT | Studio framework, native forms, authenticated editing and CLI |
+| `@sanity/image-url` | 2.2.0 | MIT | Bounded full-frame editor thumbnails; already present transitively |
+| `@sanity/locale-fi-fi` | 1.1.45 | MIT | Optional Finnish core-UI language choice (AB#255); authored content and project interface text remain separate |
+| `react`, `react-dom` | 19.3.1 | MIT | Sanity's required compatible React runtime |
+| `@sanity/ui` | ^4.4.16 (locked 4.4.17) | MIT | Already installed through Sanity; declared directly for the language-version dialog (AB#125) so Studio controls follow the Studio theme, including dark mode. The range deliberately matches `sanity`'s own so npm keeps one shared copy: a second copy of a different 4.4.x would collide on class names |
+| `@sanity/icons` | ^5.4.1 (locked 5.4.1) | MIT | Already installed through Sanity and `@sanity/ui`; declared directly for the interface-language menu icons (AB#427). The range matches `sanity`'s own so npm keeps one shared copy. Version 5 exports each icon only from its own subpath (`@sanity/icons/Translate`) |
 | `@dnd-kit/core` | 6.3.1 | MIT | Already installed through Sanity; declared directly so the Studio build aliases its drag context to a localized wrapper (AB#255, `studio/localized-dnd-context.tsx`) |
-| `styled-components` | 6.5.3 | MIT | Sanity's required styling peer |
+| `styled-components` | 6.7.0 | MIT | Sanity's required styling peer |
 | `typescript` | 7.0.2 | Apache-2.0 | Independent Studio type check |
 | `groq-js` | 2.0.0 | MIT | Development dependency: evaluates Studio GROQ query-contract tests (`studio/*.test.ts`); not part of the Studio bundle |
 | `@types/node` | 24.10.9 | MIT | Studio configuration/tool types |
@@ -473,6 +473,12 @@ package entry unchanged. The synthetic Linux build now includes 896 installed
 package notices, including the package's original MIT license and artifact URL.
 The before/after audit retains the same eight moderate advisories, with no new
 advisory introduced; existing CLI/security limitations below remain visible.
+
+The 2026-12-27 Sanity 7.1.0 upgrade (AB#436) installs 905 package entries on Linux x64,
+down from 924: 772 MIT, 60 Apache-2.0, 36 ISC, 12 BSD-3-Clause, 7 BlueOak-1.0.0,
+6 BSD-2-Clause, 3 MPL-2.0, 2 MIT-0, 2 `(MIT OR CC0-1.0)`, and one each CC-BY-4.0,
+`(MPL-2.0 OR Apache-2.0)`, Public Domain, CC0-1.0 and 0BSD. No license family is new.
+The MPL, CC-BY and `dompurify` notes above still name the same packages.
 
 Every Studio build runs `scripts/write-studio-notices.mts`, including original
 root LICENSE/LICENCE/NOTICE/COPYING text, exact release artifact URLs and declared
@@ -505,9 +511,10 @@ the chain. That file lists no exception since AB#430.
 
 ### Pinned Studio core locale additions (AB#255)
 
-`studio/core-locales-source.ts` retains 159 English strings from Sanity 6.18.0
+`studio/core-locales-source.ts` retains 120 English strings from Sanity 7.1.0
 for interpolation and key-coverage verification. Copyright (c) 2016–2026
 Sanity.io, MIT; the complete notice is retained in
 [`licenses/MIT-sanity-core-locales.txt`](../licenses/MIT-sanity-core-locales.txt).
 The matching Finnish additions use the existing Studio resource-bundle API;
-no package or dependency version changes in this slice.
+they add no package. AB#436 regenerated both files for Sanity 7.1.0 and
+`@sanity/locale-fi-fi` 1.1.45.

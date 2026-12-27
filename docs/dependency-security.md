@@ -140,6 +140,34 @@ changed during this check. This procedure is defined but has not been verified
 as completed. Until receipt is evidenced, AC1's delivery requirement, AC2's
 maintainer-visibility requirement and AC4's notification step remain open.
 
+### 2026-12-27 Studio on Sanity 7.1 (AB#436)
+
+A planned major upgrade, not an advisory fix. `sanity` 6.18.0 → 7.1.0, with
+`@sanity/locale-fi-fi` 1.1.45, `@sanity/image-url` 2.2.0, `@sanity/ui` 4.4.17, `@sanity/icons`
+5.4.1, React 19.3.1 and `styled-components` 6.7.0. The CLI inside Sanity is now 8.43.1. The
+existing overrides are unchanged. `npm audit --prefix studio` reports 0 findings.
+
+What the [version 7 migration guide](https://www.sanity.io/docs/help/v6-to-v7) changes for this project:
+
+- **Moved exports.** Locale helpers come from `sanity/i18n`; the validation, sync, edit-state,
+  locale and workspace internals come from an entry point named as private. `useSource`,
+  `SourceProvider` and workspace sources are gone: a workspace is one source.
+- **Validation in publish actions.** `useValidationStatus` ignores its old third argument and by
+  default looks only at saved content. The three custom publish actions now ask for the
+  document's own state, as Sanity's native publish does.
+- **Schema API and `sanity deploy`.** No change that affects this project's schema, and the
+  migration guide names no change to the deploy flags in use.
+- **Node.js** 22.21 or newer; the repository runs 24.
+
+Compared between the two versions with synthetic data only: the extracted schema (73 project types
+identical; version 7 adds two of Sanity's own) and the validation results of 105 documents of 21
+types (1,028 markers, identical). The JavaScript loaded at start went from 1.88 MB to 0.81 MB
+gzipped. The built Studio was opened in Chromium against a mocked API, with and without proof
+galleries: forms, language switching, an edit and the custom actions work.
+
+**Not verified:** signing in, saving and publishing against the real project, and the hosted
+deployment, which is a separate owner-run step.
+
 ### 2026-12-16 semver and vite advisories clear the scheduled audit again (AB#431)
 
 The scheduled audit went red again on 2026-12-16 for the root tree only (the Studio tree

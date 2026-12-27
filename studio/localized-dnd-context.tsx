@@ -1,4 +1,4 @@
-import { useCurrentLocale } from "sanity";
+import { useCurrentLocale } from "sanity/i18n";
 import { DndContext as NativeDndContext } from "@dnd-kit/core/dist/core.esm.js";
 import type { DndContextProps } from "@dnd-kit/core";
 import { dragAccessibility } from "./drag-accessibility";
