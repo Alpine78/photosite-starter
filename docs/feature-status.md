@@ -2,6 +2,13 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Shared daily email ceiling, 2026-12-26 — AB#419 **Active**: contact and enquiry email together are
+limited to 60 sends per UTC day by a compare-and-set counter in one private Sanity document
+([ADR-0042](adr/0042-shared-daily-email-ceiling.md)). Without its credential, or when Sanity does
+not answer, each instance has an allowance of 20 a day and logs `email.ceiling`. The owner still has
+to set `SANITY_EMAIL_CEILING_TOKEN` in Production and verify it
+([steps](deployment.md#email-ceiling-credential-ab419)).
+
 Documentation-only pull requests skip the journeys, 2026-12-23 — AB#423 **Active**: a pull
 request whose every changed path is Markdown under `docs/` no longer runs the Playwright
 steps; anything else, including an undeterminable change, does. Playwright stops after 20

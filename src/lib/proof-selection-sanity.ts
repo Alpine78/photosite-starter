@@ -78,13 +78,17 @@ export async function queryProofRecords(groq: string, params: Record<string, unk
   return (result as { result: unknown }).result;
 }
 
-/** One document by ID, fresh; `null` when it does not exist. */
+/** One document by ID, fresh; `null` when it does not exist. One the token may not read is `unavailable`. */
 export async function readProofSelectionDocument(id: string, options: ProofSelectionStoreOptions): Promise<unknown> {
   if (!DOCUMENT_ID.test(id) || id.includes("..")) throw new TypeError("Invalid document ID");
   const result = await call(options, `/data/doc/${options.config.dataset}/${id}`, { method: "GET" }, "unavailable");
   const documents = typeof result === "object" && result !== null ? (result as { documents?: unknown }).documents : undefined;
   if (!Array.isArray(documents) || documents.length > 1) throw new ProofSelectionStoreError("unavailable");
-  if (documents.length === 0) return null;
+  if (documents.length === 0) {
+    const { omitted } = result as { omitted?: unknown };
+    if (Array.isArray(omitted) && omitted.some((entry) => entry?.reason === "permission")) throw new ProofSelectionStoreError("unavailable");
+    return null;
+  }
   const document = documents[0];
   if (typeof document !== "object" || document === null || (document as { _id?: unknown })._id !== id) throw new ProofSelectionStoreError("unavailable");
   return document;

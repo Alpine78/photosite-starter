@@ -255,3 +255,11 @@ export function logProofReminderEvent(event: ProofReminderEvent): void {
   if (event.outcome === "failed" || event.outcome === "ambiguous") console.error(line); else console.info(line);
 }
 
+/**
+ * Contact and enquiry email is running without its shared daily ceiling
+ * (ADR-0042). Written at most once per instance and UTC day; it describes the
+ * deployment, not a submission, so it carries no correlation identifier.
+ */
+export function logEmailCeilingDegraded(errorClass: "unconfigured" | "store-unavailable"): void {
+  console.error(JSON.stringify({ event: "email.ceiling", state: "degraded", errorClass }));
+}

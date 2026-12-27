@@ -149,9 +149,19 @@ random value minted at process start.
   meaningless after the instance ends.
 - Never logged, never returned, never persisted.
 - Best-effort by design. ADR-0004 §2 forbids depending on process memory for
-  shared state and the MVP provisions no shared store, so this blunts a burst
-  against one instance; the platform firewall is the control that bounds a
+  shared state, so this blunts a burst against one instance and does not bound a
   determined sender.
+- It relies on the hosting proxy overwriting `X-Forwarded-For`. Vercel does. On a
+  host that passes a client's own header through, the per-client limit is not
+  trustworthy: configure the proxy to overwrite the header first.
+
+**The total is bounded separately (AB#419, [ADR-0042](adr/0042-shared-daily-email-ceiling.md)).**
+Contact and enquiry together may send at most 60 emails per UTC day, across all
+instances. The shared count is one private Sanity document holding a day and a
+number: no address, hash, message or correlation identifier. If the counter is not
+configured or does not answer, each instance may send 20 a day instead and logs
+`{"event":"email.ceiling","state":"degraded","errorClass":"…"}` once per day. That
+fallback is best effort. No firewall rule is recorded for either endpoint.
 
 The honeypot field carries no data of its own: a submission that fills it is
 answered exactly as a successful one and delivered nowhere.

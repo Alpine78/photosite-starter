@@ -307,6 +307,29 @@ describe("buildContactDeliveryAdapter", () => {
     ).toThrow(/NEXT_PUBLIC_RESEND_API_KEY/);
   });
 
+  it("refuses a ceiling credential mirrored under a NEXT_PUBLIC_ name (AB#419)", () => {
+    expect(() =>
+      buildContactDeliveryAdapter({ ...resendEnvironment, NEXT_PUBLIC_SANITY_EMAIL_CEILING_TOKEN: "leaked" }),
+    ).toThrow(/NEXT_PUBLIC_SANITY_EMAIL_CEILING_TOKEN/);
+  });
+
+  it("puts the daily ceiling in front of the provider adapter (AB#419)", async () => {
+    const send = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ id: "email-id" }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-26T12:00:00.000Z"));
+    try {
+      const adapter = buildContactDeliveryAdapter(resendEnvironment);
+      const outcomes = [];
+      for (let i = 0; i < 21; i += 1) {
+        outcomes.push(await adapter.deliver({ subject: "s", text: "t", replyTo: "jane@example.com", idempotencyKey: `k${i}` }));
+      }
+      expect(send).toHaveBeenCalledTimes(20);
+      expect(outcomes.at(-1)).toEqual({ status: "failed", errorClass: "send-ceiling-reached", retryable: false });
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it.each(["development", "preview"])(
     "allows the sink adapter in a %s deployment",
     (stage) => {

@@ -4,6 +4,7 @@ const contactClasses = {
   "unsupported-media-type": false, "payload-too-large": false, "cross-origin": false,
   "malformed-body": false, "invalid-fields": false, "rate-limited": false, honeypot: false,
   configuration: true, "provider-rejected": true, "provider-quota-exceeded": true,
+  "send-ceiling-reached": true, "send-ceiling-busy": true,
   "provider-unavailable": true, timeout: true,
 } satisfies Record<ContactErrorClass, boolean>;
 const enquiryClasses = {

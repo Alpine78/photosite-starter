@@ -111,6 +111,16 @@ The read token is server-only, and three things keep it out of the browser:
 
 The token never appears in a URL, is never logged, and is never returned to a caller.
 
+### `SANITY_EMAIL_CEILING_TOKEN` (AB#419, ADR-0042)
+
+A separate read-and-write credential for one private document,
+`emailSendCeiling.contact`: the shared daily count of contact and enquiry emails.
+Create it only for a deployment that uses the `resend` adapter, and do not reuse the
+poll or proof token, so that it can be revoked on its own. On a plan without custom
+roles it has to be an **Editor** token; the limits described for the poll token below
+apply to it too. A `NEXT_PUBLIC_` copy makes contact delivery fail. The document has no
+Studio schema and needs no seeding: the first send creates it.
+
 ### `SANITY_POLL_VOTE_TOKEN` (AB#162, ADR-0018)
 
 A separate, **write-scoped** credential the article poll-voting feature's `/api/poll-vote`

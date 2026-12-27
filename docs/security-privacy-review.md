@@ -1400,6 +1400,25 @@ boundary and result window for a valid continuation. Those reads remain availabl
 each valid request. Per-client limiting, malformed service slug validation and controls
 for other anonymous lookup misses remain open in AB#418.
 
+### Shared email quota as an availability risk — 2026-12-26 (AB#419)
+
+**Risk (Medium):** contact, enquiry, proof notices and reminders spend one Resend quota
+(Free plan: 100 a day, 3,000 a month). The per-client throttle is per instance and per
+address, so one sender could exhaust the quota and stop delivery for everyone.
+
+**Control:** contact and enquiry together are limited to 60 sends per UTC day by a counter
+shared across instances ([ADR-0042](adr/0042-shared-daily-email-ceiling.md)), covered by
+`email-send-ceiling.test.ts`. The counter stores a day and a number, no visitor data.
+
+**State:** implemented in source. In Production the shared control starts only when the
+owner sets `SANITY_EMAIL_CEILING_TOKEN` and releases; until then each instance has its own
+allowance of 20 a day.
+
+**Residual:** a sender can still spend the day's 60 and block the form until midnight UTC.
+Proof notices and reminders are not bounded by it. The per-client key trusts
+`X-Forwarded-For`, which holds on Vercel but not on a host that passes a client's own
+header through. No firewall rule was inspected or configured.
+
 ### Verified optional delivery ZIP source — 2026-10-26 (AB#407)
 
 The owner-accepted public whole-ZIP contract now has source attachment, reader and

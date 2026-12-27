@@ -8,7 +8,9 @@
  * controls, which ADR-0004 §5 keeps as the defense-in-depth layer above the
  * application. It is documented as best-effort rather than presented as a
  * guarantee, because a limiter that quietly does less than its name suggests is
- * worse than one whose limits are written down.
+ * worse than one whose limits are written down. The total number of messages the
+ * contact and enquiry endpoints may send is bounded separately, across instances,
+ * by `email-send-ceiling` (ADR-0042).
  *
  * The privacy shape matters as much as the throttling. A client is tracked as a
  * keyed hash of its address, salted with a value minted fresh at module load,
@@ -109,11 +111,16 @@ export function createContactRateLimiter({
 /**
  * An opaque, salted identity for the client behind a request.
  *
- * The address comes from the proxy header the hosting platform sets. A client
- * can forge it, which only ever splits its own throttling bucket — it cannot
- * take another client's allowance away, because the value is never used for
- * anything but counting. A request with no address at all falls into one shared
- * bucket rather than escaping the limit.
+ * Platform assumption: the address is trustworthy only where the hosting proxy
+ * overwrites `X-Forwarded-For` with the address it saw. Vercel does. On a host
+ * that passes a client's own header through or appends to it, a client can evade
+ * every limit built on this key by changing the header, or spend another
+ * client's allowance by sending that client's address. Configure such a host's
+ * proxy to overwrite the header before relying on these limits.
+ *
+ * A request with no address at all falls into one shared bucket rather than
+ * escaping the limit, so a host that sets neither header throttles all its
+ * visitors together.
  */
 export function deriveClientKey(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");

@@ -166,7 +166,9 @@ Resend's HTTP API and needs three
 more settings — `CONTACT_DELIVERY_FROM` (a sender on a domain verified in *your* Resend
 account), `CONTACT_DELIVERY_TO` (the mailbox that receives enquiries), and
 `RESEND_API_KEY`. The key is read server-side only; it never reaches a `NEXT_PUBLIC_`
-variable, a URL, or the client bundle.
+variable, a URL, or the client bundle. An optional `SANITY_EMAIL_CEILING_TOKEN` turns on
+the [shared daily ceiling](docs/adr/0042-shared-daily-email-ceiling.md) that keeps a
+flood of messages from spending the provider's whole quota.
 
 There is deliberately no default. A default of `sink` would let a production deployment
 discard enquiries silently, and a default of `resend` would fail every developer machine

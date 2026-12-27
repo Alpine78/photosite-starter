@@ -27,12 +27,18 @@ import { OTHER_CONTACT_SUBJECT, type ContactDetails } from "@/lib/contact-detail
 import type { ResolvedEnquiryTarget } from "@/lib/enquiry-media";
 import { createResendDeliveryAdapter } from "@/lib/contact-delivery-resend";
 import { createSinkDeliveryAdapter } from "@/lib/contact-delivery-sink";
+import {
+  buildEmailCeilingStore,
+  createEmailCeiling,
+  withEmailCeiling,
+} from "@/lib/email-send-ceiling";
 
 const contactSettingNames = {
   adapter: "CONTACT_DELIVERY_ADAPTER",
   from: "CONTACT_DELIVERY_FROM",
   to: "CONTACT_DELIVERY_TO",
   resendApiKey: "RESEND_API_KEY",
+  ceilingToken: "SANITY_EMAIL_CEILING_TOKEN",
 } as const;
 
 /**
@@ -61,6 +67,10 @@ export type ContactDeliveryErrorClass =
    * does not fix it — the allowance resets on the provider's own schedule.
    */
   | "provider-quota-exceeded"
+  /** This application's own daily ceiling is spent; the provider was not called. */
+  | "send-ceiling-reached"
+  /** The shared counter was contended or rate-limited; the provider was not called. */
+  | "send-ceiling-busy"
   | "provider-unavailable"
   | "timeout";
 
@@ -79,12 +89,15 @@ export type ContactDeliveryOutcome =
  * gallery-enquiry endpoints so they answer a provider failure identically.
  * `provider-quota-exceeded` is 502 rather than 503: the allowance resets on the
  * provider's own schedule, so presenting it as a momentary unavailability would
- * invite a retry that cannot succeed.
+ * invite a retry that cannot succeed. `send-ceiling-reached` follows it for the
+ * same reason.
  */
 export const DELIVERY_FAILURE_STATUS: Record<ContactDeliveryErrorClass, number> = {
   configuration: 500,
   "provider-rejected": 502,
   "provider-quota-exceeded": 502,
+  "send-ceiling-reached": 502,
+  "send-ceiling-busy": 503,
   "provider-unavailable": 503,
   timeout: 503,
 };
@@ -293,16 +306,24 @@ export function buildContactDeliveryAdapter(
     case "resend":
       // Refused rather than ignored, as every other secret is: a NEXT_PUBLIC_
       // value is compiled into the browser bundle (AB#420).
-      if (environment[`NEXT_PUBLIC_${contactSettingNames.resendApiKey}`] !== undefined) {
-        throw new ContactDeliveryConfigurationError(
-          `Invalid NEXT_PUBLIC_${contactSettingNames.resendApiKey}: the provider key must never be set under a NEXT_PUBLIC_ name. Remove it and set ${contactSettingNames.resendApiKey} instead.`,
-        );
+      for (const name of [contactSettingNames.resendApiKey, contactSettingNames.ceilingToken]) {
+        if (environment[`NEXT_PUBLIC_${name}`] !== undefined) {
+          throw new ContactDeliveryConfigurationError(
+            `Invalid NEXT_PUBLIC_${name}: a server credential must never be set under a NEXT_PUBLIC_ name. Remove it and set ${name} instead.`,
+          );
+        }
       }
-      return createResendDeliveryAdapter({
-        apiKey: requireSetting(environment, contactSettingNames.resendApiKey),
-        from: requireSetting(environment, contactSettingNames.from),
-        to: requireSetting(environment, contactSettingNames.to),
-      });
+      // Both visitor-facing endpoints deliver through this adapter, so the
+      // ceiling is one count for the two of them. The sink sends nothing and
+      // has no quota to protect.
+      return withEmailCeiling(
+        createResendDeliveryAdapter({
+          apiKey: requireSetting(environment, contactSettingNames.resendApiKey),
+          from: requireSetting(environment, contactSettingNames.from),
+          to: requireSetting(environment, contactSettingNames.to),
+        }),
+        createEmailCeiling({ store: buildEmailCeilingStore(environment) }),
+      );
     default:
       throw new ContactDeliveryConfigurationError(
         `Invalid ${contactSettingNames.adapter}: expected "resend" or "sink", received "${adapter}"`,

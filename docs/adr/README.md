@@ -82,6 +82,7 @@ Two conventions on top of the template:
 | [0039](0039-keyword-taxonomy-and-ingest-boundary.md) | AB#55 | Image keyword taxonomy and ingest boundary: governed keyword documents, Lightroom as audit input with re-import overrides, ancestor closure on the medium, separate article tags, public/internal privacy boundary | Accepted |
 | [0040](0040-client-gallery-cleanup-credential-options.md) | AB#405 / AB#395 | Reference deployment accepts a dedicated broad Editor cleanup token (option B); application safeguards and operational/activation gates remain | Accepted |
 | [0041](0041-article-tag-archive-routes.md) | AB#25 | Article tag archives under a deployment-owned namespace with derived slugs, 404 for anything empty and a two-article sitemap threshold | Proposed |
+| [0042](0042-shared-daily-email-ceiling.md) | AB#419 | Shared daily ceiling of 60 contact and enquiry emails, counted by compare-and-set in one private Sanity document with its own credential; small per-instance allowance when the counter is unavailable | Accepted |
 
 Expected further entries:
 
