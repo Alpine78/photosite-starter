@@ -28,6 +28,8 @@ const RETRYABLE: Record<ContactDeliveryErrorClass, boolean> = {
   configuration: false,
   "provider-rejected": false,
   "provider-quota-exceeded": false,
+  "send-ceiling-reached": false,
+  "send-ceiling-busy": true,
   "provider-unavailable": true,
   timeout: true,
 };

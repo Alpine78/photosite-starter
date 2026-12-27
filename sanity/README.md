@@ -272,6 +272,9 @@ They are still accessible to dataset API readers. Runtime writes use a distinct
 credential; see [ADR-0018](../docs/adr/0018-article-poll-voting-storage-and-dedup.md)
 and [Sanity setup](../docs/sanity-setup.md).
 
+The runtime also keeps `emailSendCeiling.contact`, a private one-document counter with no
+Studio schema ([ADR-0042](../docs/adr/0042-shared-daily-email-ceiling.md)).
+
 ## Image comparisons (AB#23)
 
 `contentImageComparisonBlock` is available in both article and gallery bodies.

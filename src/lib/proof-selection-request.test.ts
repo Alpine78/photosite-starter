@@ -65,6 +65,9 @@ describe("proof selection store transport", () => {
     expect(new Headers(init?.headers).get("authorization")).toBe(`Bearer ${token}`);
     expect(String(url)).not.toContain(token);
     expect(await readProofSelectionDocument("proofSelection.g1", options(vi.fn<typeof fetch>(async () => Response.json({ documents: [] }))))).toBeNull();
+    const omitted = (reason: string) => options(vi.fn<typeof fetch>(async () => Response.json({ documents: [], omitted: [{ id: "x", reason }] })));
+    expect(await readProofSelectionDocument("x", omitted("existence"))).toBeNull();
+    await expect(readProofSelectionDocument("x", omitted("permission"))).rejects.toMatchObject({ kind: "unavailable" });
     await expect(readProofSelectionDocument("x", options(vi.fn<typeof fetch>(async () => Response.json({ documents: [{ _id: "y" }] }))))).rejects.toBeInstanceOf(ProofSelectionStoreError);
     await expect(readProofSelectionDocument("../x", options(send))).rejects.toThrow(TypeError);
   });

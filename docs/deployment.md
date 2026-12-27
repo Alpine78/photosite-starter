@@ -428,6 +428,7 @@ time; the Production set is never fetched by the Preview job.
 | `CONTACT_DELIVERY_ADAPTER`                     | `sink`                                               | `resend`                                |
 | `CONTACT_DELIVERY_FROM`, `CONTACT_DELIVERY_TO` | unset                                                | the owner's verified sender and mailbox |
 | `RESEND_API_KEY`                               | unset                                                | Production-only secret                  |
+| `SANITY_EMAIL_CEILING_TOKEN`                   | unset (the sink sends nothing)                       | Production-only secret — see [below](#email-ceiling-credential-ab419) |
 | `GALLERY_CURSOR_SIGNING_KEY`                   | one stable Preview secret                            | a separate, stable Production secret     |
 | `SANITY_PROJECT_ID`, `SANITY_API_VERSION`      | same project, pinned version                         | same                                    |
 | `SANITY_DATASET`                               | a Preview dataset                                    | the production dataset                  |
@@ -527,7 +528,7 @@ by how secret it is:
 | --- | --- | --- |
 | Settings the **build** reads — every `SITE_*` value, `CONTACT_DELIVERY_ADAPTER`, and — when `SITE_CONTENT_SOURCE=sanity` — `SANITY_PROJECT_ID`, `SANITY_DATASET`, `SANITY_DATASET_VISIBILITY`, and `SANITY_API_VERSION` | plain | A Sensitive value never arrives. None of them is a credential either: the canonical base URL, locale, default social image and its dimensions are all published in the page's own HTML, and the project id and dataset are visible in every image URL the site serves. |
 | A credential used only by the trusted build — `SANITY_BUILD_READ_TOKEN`, when the dataset is private | Azure secret variable | The pipeline maps it to `SANITY_READ_TOKEN` only for `vercel build`. It is distinct from the runtime token, never echoed, and never deployed as an application setting. |
-| Credentials only the **running** application reads — `RESEND_API_KEY`, `GALLERY_CURSOR_SIGNING_KEY`, `SANITY_WEBHOOK_SECRET`, and private-dataset `SANITY_READ_TOKEN` | Sensitive | Vercel injects the real value at request time, where the build's inability to retrieve it costs nothing. ADR-0004 §5 requires delivery and CMS credentials to be environment-scoped sensitive variables. |
+| Credentials only the **running** application reads — `RESEND_API_KEY`, `SANITY_EMAIL_CEILING_TOKEN`, `GALLERY_CURSOR_SIGNING_KEY`, `SANITY_WEBHOOK_SECRET`, and private-dataset `SANITY_READ_TOKEN` | Sensitive | Vercel injects the real value at request time, where the build's inability to retrieve it costs nothing. ADR-0004 §5 requires delivery and CMS credentials to be environment-scoped sensitive variables. |
 
 `SITE_DEPLOYMENT_STAGE` marked Sensitive is the failure worth recognising: the build
 rejects `[SENSITIVE]` as not one of `development`, `preview`, `production`. Loud, but
@@ -568,6 +569,28 @@ The alternatives were a permanently public Preview dataset or moving the build t
 Vercel. The first would make archive locations impossible in Preview, and the second
 would abandon the prebuilt artifact and its Azure build log. Phase-scoped credentials
 preserve both boundaries at the cost of provisioning and rotating two read-only tokens.
+
+### Email ceiling credential (AB#419)
+
+Contact and enquiry email share a ceiling of 60 sends per UTC day, counted in Sanity
+([ADR-0042](adr/0042-shared-daily-email-ceiling.md)). It needs one owner-run setup in
+Production; Preview uses the sink and needs nothing.
+
+1. In the Sanity project, create an API token named for this purpose. It must be able to
+   read and write the Production dataset (**Editor** where custom roles are unavailable).
+2. Add it to the Vercel project as `SANITY_EMAIL_CEILING_TOKEN`: Production only, type
+   Sensitive. Never add a `NEXT_PUBLIC_` copy.
+3. Release a new Production deployment; an existing one does not receive the variable.
+4. Read the counter with a token (for example in Studio's Vision tool):
+   `*[_id == "emailSendCeiling.contact"][0]{day, count}`. Before the first use it is `null`.
+5. Send one real contact message, confirm that it arrives, and read the counter again. It
+   must show today's UTC date and a count that grew by at least one (or started at one).
+   An unchanged count means the message used the per-instance fallback, even if no
+   `email.ceiling` line is visible: that line is written only once per instance and day.
+
+Without the token the form keeps working, but each instance only has its own allowance of
+20 sends a day, and it logs `email.ceiling` with `unconfigured`. To stop using the shared
+counter, remove the variable, redeploy and revoke the token.
 
 ### Offline whole-package integrity checks (AB#310 / AB#315)
 
