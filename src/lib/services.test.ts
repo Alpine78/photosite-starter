@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildLocaleRouteConfig } from "@/lib/locale-routes";
 import {
   getService,
+  getServiceRoute,
   getServiceLocaleVersions,
   getServiceListingLocaleVersions,
   getServices,
@@ -28,7 +29,6 @@ vi.mock("@/lib/deployment-config", () => ({
 
 const sanityServices = vi.hoisted(() => ({
   readPublicServices: vi.fn(),
-  readPublicServiceBySlug: vi.fn(),
 }));
 
 vi.mock("@/lib/sanity-services", () => sanityServices);
@@ -52,7 +52,6 @@ beforeEach(() => {
   deploymentConfig.contentSource = "mock";
   deploymentConfig.locale = "fi-FI";
   sanityServices.readPublicServices.mockReset();
-  sanityServices.readPublicServiceBySlug.mockReset();
   siteSettingsModule.getSiteSettings.mockReset();
 });
 
@@ -124,30 +123,32 @@ describe("getService", () => {
     const service = await getService("portrait-sessions");
 
     expect(service?.slug).toBe("portrait-sessions");
-    expect(sanityServices.readPublicServiceBySlug).not.toHaveBeenCalled();
+    expect(sanityServices.readPublicServices).not.toHaveBeenCalled();
   });
 
   it("returns undefined for an unknown mock slug", async () => {
     await expect(getService("no-such-service")).resolves.toBeUndefined();
   });
 
-  it("reads Sanity by slug when contentSource is sanity", async () => {
+  it("finds a Sanity service in the cached catalog, with no read of its own", async () => {
     deploymentConfig.contentSource = "sanity";
-    sanityServices.readPublicServiceBySlug.mockResolvedValue({
-      slug: "portraits",
-      name: "Portraits",
-      shortDescription: "Relaxed sessions.",
-      description: ["Relaxed sessions."],
-    });
+    sanityServices.readPublicServices.mockResolvedValue([{ slug: "portraits", name: "Portraits" }]);
 
-    const service = await getService("portraits");
-
-    expect(service?.slug).toBe("portraits");
-    expect(sanityServices.readPublicServiceBySlug).toHaveBeenCalledWith(
-      "portraits",
-      { language: "fi" },
-    );
+    expect((await getService("portraits"))?.slug).toBe("portraits");
+    await expect(getService("no-such-service")).resolves.toBeUndefined();
+    expect(sanityServices.readPublicServices).toHaveBeenCalledWith({ language: "fi" });
   });
+
+  it.each(["", "Portraits", "a--b", "-a", "a_b", "a/b", "caf%C3%A9", "x\n"])(
+    "answers the malformed slug %j without reading the source, on both route families",
+    async (slug) => {
+      deploymentConfig.contentSource = "sanity";
+
+      await expect(getService(slug)).resolves.toBeUndefined();
+      await expect(getServiceRoute(["portraits", slug])).resolves.toBeUndefined();
+      expect(sanityServices.readPublicServices).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("getServicesIntro", () => {

@@ -18,6 +18,11 @@ export function proofGalleryHandleFromPath(pathname: string): string | undefined
   return /^\/client-proof\/([a-f0-9]{32})(?:\/reminders)?\/?$/.exec(pathname)?.[1];
 }
 
+/** Whether a literal proof path is the reminder stop page, which reads no gallery. */
+export function isProofReminderStopPath(pathname: string): boolean {
+  return pathname.startsWith(`/${PROOF_GALLERY_ROOT}/`) && pathname.endsWith("/reminders");
+}
+
 export function isProofGalleryHandle(value: string): boolean {
   return /^[a-f0-9]{32}$/u.test(value);
 }

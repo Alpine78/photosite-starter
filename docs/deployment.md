@@ -882,7 +882,9 @@ lag is a transient error, not a fabricated 404. No positive result, page body or
 availability state is cached. A bounded 128-entry, 10-second absent-discovery
 cache applies only to public datasets. Newly published pages can therefore be
 delayed by that cache plus Sanity index propagation. Unique unknown handles
-still query Sanity: this cache is not rate limiting. Each HTTP response is
+still query Sanity: this cache is not rate limiting. The Proxy separately answers 429
+after 120 unlisted-gallery page requests from one client in 10 minutes, per instance
+(AB#418). Each HTTP response is
 limited to 1 MiB with duplicate JSON keys rejected; authored content is limited
 to 256 KiB, and at most 256 complete public web images of 2048 px longest edge
 are accepted. Invalid/ambiguous content is unavailable; provider failures remain

@@ -22,6 +22,7 @@ import { getSiteSettings } from "@/lib/site-settings";
 import {
   buildServiceRoutes,
   findServiceRoute,
+  isServiceSlug,
   type ResolvedService,
 } from "@/lib/service-routes";
 import { buildServicePath, type LocaleVersion } from "@/lib/locale-routes";
@@ -217,20 +218,17 @@ export async function getServicesIntro(): Promise<string | undefined> {
   return (await getSiteSettings()).servicesIntro;
 }
 
+/**
+ * One service by its slug, or `undefined` when none is published under it. Looked up in the
+ * cached catalog rather than queried per slug: every distinct unknown slug would otherwise be a
+ * cache miss of its own (AB#418).
+ */
 export async function getService(
   slug: string,
   language = defaultLanguage(),
 ): Promise<Service | undefined> {
-  const serviceLanguage = toServiceLanguage(language);
-  const { contentSource } = getDeploymentConfig();
-  return dispatchContentSource(contentSource, {
-    sanity: async () => {
-      const { readPublicServiceBySlug } = await import("@/lib/sanity-services");
-      return readPublicServiceBySlug(slug, { language: serviceLanguage });
-    },
-    mock: async () =>
-      mockServicesForLanguage(serviceLanguage).find((service) => service.slug === slug),
-  });
+  if (!isServiceSlug(slug)) return undefined;
+  return (await getServices(language)).find((service) => service.slug === slug);
 }
 
 /** One locale's catalog with its canonical nested paths resolved. */
@@ -249,6 +247,7 @@ export async function getServiceRoute(
   segments: readonly string[],
   language = defaultLanguage(),
 ): Promise<ResolvedService | undefined> {
+  if (!segments.every(isServiceSlug)) return undefined;
   return findServiceRoute(await getServiceRoutes(language), segments);
 }
 

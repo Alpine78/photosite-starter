@@ -81,6 +81,7 @@ import {
   getServiceRoute,
   getServiceRoutes,
 } from "@/lib/services";
+import { isServiceSlug } from "@/lib/service-routes";
 import { REQUEST_PATH_HEADER, readRequestPath } from "@/lib/request-path";
 import { keywordGalleryQuery, readKeywordEnquiry, resolveKeywordGalleryRoute, resolveKeywordSelection, type KeywordGalleryRoute, type KeywordSelectionRoute } from "@/lib/keyword-gallery-route";
 import { readSearchRequest } from "@/lib/site-search-query";
@@ -136,6 +137,8 @@ async function resolveServiceRequest(
   const { localeRoutes } = getDeploymentConfig();
   const resolved = resolveServiceRoute(localeRoutes, localePrefix, segments);
   if (resolved === undefined) return undefined;
+  // Before the redirect and before any service read (AB#418).
+  if (!resolved.segments.every(isServiceSlug)) notFound();
   if (resolved.canonicalPath !== undefined) {
     permanentRedirect(resolved.canonicalPath);
   }

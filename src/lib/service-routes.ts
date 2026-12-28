@@ -6,6 +6,13 @@ export type ResolvedService = {
   readonly path: readonly string[];
 };
 
+const SERVICE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** The only shape a published service's slug or id has, so nothing else is worth a read. */
+export function isServiceSlug(value: string): boolean {
+  return SERVICE_SLUG.test(value);
+}
+
 export class ServiceRouteError extends Error {
   constructor(message: string) {
     super(`[service-routes] ${message}`);

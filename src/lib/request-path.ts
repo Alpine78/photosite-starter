@@ -161,13 +161,24 @@ export function isKeywordSelectionRequest(
   pathname: string,
   searchParams: URLSearchParams,
 ): boolean {
-  if (!isCarryableRequestPath(pathname)) return false;
-  if ((searchParams.get("keywords") ?? "").split(",").every((token) => token.trim() === "")) return false;
+  return keywordSelectionLocale(config, pathname, searchParams) !== undefined;
+}
+
+/** The locale whose search route such a request reaches, in any accepted spelling of the path. */
+export function keywordSelectionLocale(
+  config: LocaleRouteConfig,
+  pathname: string,
+  searchParams: URLSearchParams,
+): string | undefined {
+  if (!isCarryableRequestPath(pathname)) return undefined;
+  if ((searchParams.get("keywords") ?? "").split(",").every((token) => token.trim() === "")) return undefined;
   const [prefix, ...rest] = pathname.split("/").filter((segment) => segment !== "");
-  if (prefix === undefined) return false;
+  if (prefix === undefined) return undefined;
   const defaultRoute = config.byLocale.get(config.defaultLocale);
-  if (resolveSearchRoute(config, prefix, rest) !== undefined) return true;
-  return defaultRoute !== undefined && resolvePrefixedRoute(config, prefix, rest).kind === "redundant-default-prefix" && matchesRouteSegment(rest[0], defaultRoute.searchNamespace) && rest.length === 1;
+  const resolved = resolveSearchRoute(config, prefix, rest);
+  if (resolved !== undefined) return resolved.locale;
+  const redundant = defaultRoute !== undefined && resolvePrefixedRoute(config, prefix, rest).kind === "redundant-default-prefix" && matchesRouteSegment(rest[0], defaultRoute.searchNamespace) && rest.length === 1;
+  return redundant ? defaultRoute.locale : undefined;
 }
 
 export function isPotentialStoryRequestPath(

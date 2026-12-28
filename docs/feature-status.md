@@ -2,6 +2,13 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Per-client limits on uncached public reads, 2026-12-28 — AB#418 **Active**: keyword gallery pages
+and their continuation endpoint, unlisted gallery pages and keyword suggestions each allow one
+client 120 requests per 10 minutes and then answer 429 before any Sanity read. A malformed service
+slug is a 404 without a service read, and unknown slugs are looked up in the cached catalogue. The
+limit is per instance; the residual risk is recorded in
+[the security review](security-privacy-review.md#per-client-limits-on-uncached-public-reads--2026-12-28-ab418).
+
 Standalone Studio on Sanity 7.1, 2026-12-27 — AB#436 **Active**: the Studio moves from Sanity
 6.18.0 to 7.1.0 with matching companion packages. No schema type or field changes: the extracted
 schema of all 73 project types and the validation results of 105 synthetic documents are identical
@@ -287,7 +294,7 @@ proof link. Both test environments were retired with existing Preview content
 preserved. Human Editor permission verification and Production activation remain
 open. See the [dated evidence](audits/client-gallery-studio-administrator-2026-12-04.md).
 
-Keyword-gallery early authentication, 2026-11-23 — AB#418 **Active**: the page and continuation endpoint validate the cursor signature before the vocabulary or gallery source reads. The existing scope, visibility and boundary checks still apply to signed cursors. Route regression tests cover success, refusal and no-read signature failure. Per-client limits, malformed service slugs and other anonymous lookup controls remain open.
+Keyword-gallery early authentication, 2026-11-23 — AB#418 **Active**: the page and continuation endpoint validate the cursor signature before the vocabulary or gallery source reads. The existing scope, visibility and boundary checks still apply to signed cursors. Route regression tests cover success, refusal and no-read signature failure. The remaining controls followed on 2026-12-28 (top of this file).
 Self-hosted CI cutover, 2026-12-02 — AB#416 **Active**: Verify, Studio and the scheduled dependency audit target `photosite-pr-isolated` in the cutover PR. Azure probe [#1687](https://dev.azure.com/ilkkarytkonen/photosite-starter/_build/results?buildId=1687) passed on the Ubuntu 24.04 WSL agent. It verified the service identity, isolation of synthetic file and socket data, read-only DNS and a writable private workspace. Project queue 20 stays restricted. Browser dependencies, final pipeline authorization and full PR validation are the remaining gates.
 
 Reference staging dataset, 2026-11-28 — Vercel Preview and its Sanity webhook

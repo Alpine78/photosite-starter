@@ -8,7 +8,6 @@ import {
   PUBLIC_SERVICE_FILTER,
   PUBLIC_SERVICE_ORDER,
   PUBLIC_SERVICE_PROJECTION,
-  readPublicServiceBySlug,
   readPublicServices,
   SanityServiceError,
   SERVICE_DOCUMENT_TYPE,
@@ -216,43 +215,8 @@ describe("reading the catalog", () => {
   });
 });
 
-describe("reading one service by slug", () => {
-  it("keeps a hidden landing page available to detail and hierarchy reads", async () => {
-    const { client } = fakeClient([documentOf({ hideFromListing: true })]);
-    const options = { language: "en", client, config };
-    expect(await readPublicServiceBySlug("portrait-sessions", options))
-      .toMatchObject({ slug: "portrait-sessions", hideFromListing: true });
-    expect(await readPublicServices(options)).toHaveLength(1);
-  });
-  it("returns undefined for an unknown or unpublished slug", async () => {
-    const { client } = fakeClient([]);
-
-    expect(
-      await readPublicServiceBySlug("unknown", { language: "en", client, config }),
-    ).toBeUndefined();
-  });
-
-  it("throws when two published documents claim one slug", async () => {
-    const { client } = fakeClient([documentOf(), documentOf()]);
-
-    await expect(
-      readPublicServiceBySlug("portrait-sessions", {
-        language: "en",
-        client,
-        config,
-      }),
-    ).rejects.toMatchObject({ rejection: "ambiguous-slug" });
-  });
-
-  it("projects the one matching document", async () => {
-    const { client } = fakeClient([documentOf()]);
-
-    const service = await readPublicServiceBySlug("portrait-sessions", {
-      language: "en",
-      client,
-      config,
-    });
-
-    expect(service?.name).toBe("Portrait sessions");
-  });
+it("keeps a hidden landing page in the catalog that detail and hierarchy lookups use", async () => {
+  const { client } = fakeClient([documentOf({ hideFromListing: true })]);
+  expect(await readPublicServices({ language: "en", client, config }))
+    .toMatchObject([{ slug: "portrait-sessions", hideFromListing: true }]);
 });

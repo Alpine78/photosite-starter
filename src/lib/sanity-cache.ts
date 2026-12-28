@@ -43,7 +43,6 @@ const QUERY_CACHE_TAGS: Readonly<
   "site-settings": [T.settings, T.media, T.metadata, T.sitemap],
   "home-page": [T.home, T.media, T.metadata, T.sitemap],
   "service.list": [T.services, T.media, T.metadata, T.sitemap],
-  "service.detail": [T.services, T.media, T.metadata, T.sitemap],
   // The site search's whole-language story read (ADR-0033): every article and
   // gallery's searched fields plus the cover media, so any of them changing
   // must invalidate it. Its eligibility decision (the content tree) is a

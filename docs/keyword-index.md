@@ -58,7 +58,7 @@ and nested by hierarchy. ADR-0012 §8 reserves that state for it. Defined behavi
 200 ms, for at most eight suggestions. A browser never receives the vocabulary, and an alias matches but is never returned. The term stays
 out of URLs and logs, as with the site search. A descendant replaces its selected ancestor and is not undone by removing the descendant. The
 address it builds passes the server's validation like any other, so it can bypass nothing. Without script it stays out of the page, and
-the plain links serve instead.
+the plain links serve instead. One client may ask 120 times per 10 minutes (AB#418); a refusal shows the selector's unavailable state.
 
 ## Matching
 
