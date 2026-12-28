@@ -348,3 +348,72 @@ describe("per-request script nonce (AB#390)", () => {
     expect(response.headers.get("content-security-policy")).toBeNull();
   });
 });
+
+describe("per-client allowance for uncached page reads (AB#418)", () => {
+  const LOCALES = { SITE_LOCALE_ROUTES: "en-GB||stories|services|search,fi|fi|tarinat|palvelut|haku" };
+  const client = { "x-forwarded-for": "2001:db8::1" };
+  const other = { "x-forwarded-for": "2001:db8::2" };
+
+  async function exhausted(path: string) {
+    const loaded = await loadProxy(LOCALES);
+    const { PUBLIC_READ_MAX_ATTEMPTS } = await import("@/lib/public-read-limit");
+    for (let index = 0; index < PUBLIC_READ_MAX_ATTEMPTS; index += 1) {
+      expect(loaded.proxy(loaded.request(path, client)).status).toBe(200);
+    }
+    return { ...loaded, get: (target: string, headers = client) => loaded.proxy(loaded.request(target, headers)) };
+  }
+
+  it("refuses every spelling of a keyword gallery, and nothing else", async () => {
+    const { get } = await exhausted("/search?keywords=archive");
+    for (const path of [
+      "/search?keywords=coast", "/search/?keywords=coast", "/SEARCH?keywords=coast", "/se%61rch?keywords=coast",
+      "/en/search?keywords=coast", "/fi/haku?keywords=coast", "/search?keywords=coast&enquire=item", "/search?keywords=coast&cursor=x",
+    ]) expect(get(path).status, path).toBe(429);
+    for (const path of ["/search", "/search?q=coast", "/search?keywords=", "/search?keywords=&keywords=coast", "/stories?keywords=coast", `/client-gallery/${"1".repeat(32)}`]) {
+      expect(get(path).status, path).toBe(200);
+    }
+    expect(get("/search?keywords=coast", other).status).toBe(200);
+  });
+
+  it("answers with a self-contained page in the route's language that nothing stores", async () => {
+    const { get } = await exhausted("/search?keywords=archive");
+    const response = get("/fi/haku?keywords=coast");
+    expect(headersOf(response)).toMatchObject({ "cache-control": "no-store", "retry-after": "600", "content-language": "fi", "content-type": "text/html; charset=utf-8" });
+    const html = await response.text();
+    expect(html).toContain('<html lang="fi">');
+    expect(html).toContain('content="noindex"');
+    expect(html).not.toContain("coast");
+    for (const path of ["/FI/haku?keywords=coast", "/f%69/HAKU?keywords=coast"]) {
+      expect(headersOf(get(path))["content-language"], path).toBe("fi");
+    }
+    expect(await get("/search?keywords=coast").text()).toContain('<html lang="en">');
+  });
+
+  it.each(["/search?keywords=coast", `/client-gallery/${"1".repeat(32)}`])("refuses another site's background load of %s without counting it", async (path) => {
+    const { proxy, request } = await loadProxy(LOCALES);
+    const { PUBLIC_READ_MAX_ATTEMPTS } = await import("@/lib/public-read-limit");
+    const from = (destination?: string) => proxy(request(path, { ...client, "sec-fetch-site": "cross-site", ...(destination === undefined ? {} : { "sec-fetch-dest": destination }) }));
+    for (let index = 0; index <= PUBLIC_READ_MAX_ATTEMPTS; index += 1) {
+      const response = from(["image", "iframe", "empty"][index % 3]);
+      expect(response.status).toBe(403);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+    // A link followed from another site opens as usual, and so does a client without the metadata.
+    expect(from("document").status).toBe(200);
+    expect(from().status).toBe(200);
+  });
+
+  it("bounds both unlisted namespaces together, with their hygiene, but never the reminder stop page", async () => {
+    const proof = `/client-proof/${"7".repeat(32)}`;
+    const { get } = await exhausted(`/client-gallery/${"1".repeat(32)}`);
+    for (const path of [proof, `/client-gallery/${"2".repeat(32)}?locale=fi`]) {
+      const response = get(path);
+      expect(response.status, path).toBe(429);
+      expect(headersOf(response)).toMatchObject({ ...HYGIENE, "retry-after": "600" });
+    }
+    expect(get(`${proof}/reminders`).status).toBe(200);
+    expect(get("/client-proof/short").status).toBe(404);
+    expect(get("/search?keywords=coast").status).toBe(200);
+    expect(get(proof, other).status).toBe(200);
+  });
+});

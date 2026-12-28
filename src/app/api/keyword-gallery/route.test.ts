@@ -6,6 +6,7 @@ import { createKeywordGalleryCursorCodec } from "@/lib/keyword-gallery";
 import { resolveKeywordGalleryRoute, type KeywordGalleryStore } from "@/lib/keyword-gallery-route";
 import { buildSearchPath } from "@/lib/locale-routes";
 import { createMockKeywordGallerySource, getMockKeywordVocabulary } from "@/lib/mock-keyword-gallery";
+import { PUBLIC_READ_MAX_ATTEMPTS } from "@/lib/public-read-limit";
 
 const fixture = vi.hoisted(() => ({ store: undefined as KeywordGalleryStore | undefined }));
 vi.mock("@/lib/deployment-config", async (importOriginal) => {
@@ -86,6 +87,7 @@ describe("GET /api/keyword-gallery", () => {
 
   it.each([
     [galleryPath, { origin: "https://other.example" }, 403, "cross-origin"],
+    [galleryPath, { "sec-fetch-site": "cross-site" }, 403, "cross-origin"],
     [`${galleryPath}&enquire=example`, undefined, 400, "invalid-request"],
   ])("refuses an invalid envelope before calling the store", async (path, headers, status, reason) => {
     const unusedStore = store();
@@ -95,5 +97,24 @@ describe("GET /api/keyword-gallery", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual({ status: "rejected", reason });
     expect(unusedStore.readVocabulary).not.toHaveBeenCalled();
+  });
+
+  it("refuses one client past its allowance before any read, and leaves other clients alone", async () => {
+    fixture.store = store();
+    const first = await resolveKeywordGalleryRoute(defaultLocale, "archive", undefined);
+    const limitedStore = store();
+    fixture.store = limitedStore;
+    const from = (address: string, headers = {}) => GET(request("unsigned", galleryPath, { "x-forwarded-for": address, ...headers }));
+    // A refused cross-site load must not spend the allowance.
+    for (let index = 0; index < PUBLIC_READ_MAX_ATTEMPTS; index += 1) await from("2001:db8::1", { "sec-fetch-site": "cross-site" });
+    for (let index = 0; index < PUBLIC_READ_MAX_ATTEMPTS; index += 1) expect((await from("2001:db8::1")).status).toBe(404);
+
+    const refused = await GET(request(first!.page.page.endCursor!, galleryPath, { "x-forwarded-for": "2001:db8::1" }));
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("cache-control")).toBe("no-store");
+    expect(refused.headers.get("retry-after")).toBe("600");
+    expect(await refused.json()).toEqual({ status: "rejected", reason: "rate-limited" });
+    expect(limitedStore.readVocabulary).not.toHaveBeenCalled();
+    expect((await from("2001:db8::2")).status).toBe(404);
   });
 });

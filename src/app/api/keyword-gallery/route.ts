@@ -4,16 +4,23 @@ import { getDeploymentConfig } from "@/lib/deployment-config";
 import { projectGallerySlice } from "@/lib/gallery-slice-server";
 import { resolveKeywordGalleryRoute } from "@/lib/keyword-gallery-route";
 import { resolveSearchRoute } from "@/lib/locale-routes";
+import { createPublicReadLimit, rateLimitedJson } from "@/lib/public-read-limit";
 
 export const runtime = "nodejs";
 
 const MAX_PATH_LENGTH = 1024;
+const readLimit = createPublicReadLimit();
 
 function response(body: unknown, status: number): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+/**
+ * A browser omits `Origin` on a same-origin GET and on another site's plain `<img>` load alike;
+ * only `Sec-Fetch-Site` tells them apart, so such a load cannot spend this visitor's allowance.
+ */
 function sameOrigin(request: Request): boolean {
+  if (request.headers.get("sec-fetch-site") === "cross-site") return false;
   const origin = request.headers.get("origin");
   if (origin === null) return true;
   try {
@@ -51,6 +58,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   const target = parseGalleryPath(paths[0]);
   if (target === undefined) return response({ status: "rejected", reason: "invalid-request" }, 400);
+  if (readLimit.refuses(request)) return rateLimitedJson();
   const route = await resolveKeywordGalleryRoute(target.locale, target.keywords, cursors[0]);
   if (route === undefined || route.redirect) return response({ status: "not-found" }, 404);
   return response(projectGallerySlice(route.page), 200);

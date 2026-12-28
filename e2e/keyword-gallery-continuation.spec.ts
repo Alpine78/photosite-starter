@@ -209,3 +209,26 @@ test.describe("refusals and isolation", () => {
     expect(await answer.text()).not.toMatch(forbidden);
   });
 });
+
+test("a client past its allowance gets a real 429 page, by address and by link", async ({ page, request }) => {
+  // The same synthetic client as `page`. Every request counts, whatever it answers.
+  const statuses: number[] = [];
+  for (let batch = 0; batch < 12; batch += 1) {
+    statuses.push(...await Promise.all(Array.from({ length: 10 }, async () => (await request.get(`${SEARCH_PATH}?keywords=no-such-keyword`)).status())));
+  }
+  expect(statuses).not.toContain(429);
+
+  const direct = await page.goto(ARCHIVE);
+  expect(direct?.status()).toBe(429);
+  expect(direct?.headers()["retry-after"]).toBe("600");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page.locator("html")).toHaveAttribute("lang", appUnderTestEnvironment.SITE_LOCALE.split("-")[0]);
+
+  // The text side of the same page stays open, and its keyword links end on the same answer.
+  await page.goto(SEARCH_PATH);
+  await hydrated(page);
+  const refused = page.waitForResponse((response) => response.request().isNavigationRequest() && response.url().includes("keywords="));
+  await page.getByRole("main").locator('a[href*="keywords="]').first().click();
+  expect((await refused).status()).toBe(429);
+  await expect(gridItems(page)).toHaveCount(0);
+});

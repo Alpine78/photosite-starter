@@ -15,6 +15,7 @@
 import "server-only";
 
 import { getDeploymentConfig } from "@/lib/deployment-config";
+import { isServiceSlug } from "@/lib/service-routes";
 import type { Service, ServicePricePackage } from "@/lib/services";
 import { getSanityClient, type SanityClient } from "@/lib/sanity-client";
 import { getSanityConfig, type SanityConfig } from "@/lib/sanity-config";
@@ -99,9 +100,6 @@ export class SanityServiceError extends Error {
     this.slug = slug;
   }
 }
-
-/** The identity form `service.ts`'s Studio validation enforces, enforced again here. */
-const SERVICE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 type RawPricingPackage = {
   readonly name?: unknown;
@@ -195,7 +193,7 @@ export function projectPublicService(
   options: PublicServiceLanguage & { readonly config: SanityConfig },
 ): Service {
   const serviceId = readString(document.serviceId);
-  if (serviceId === undefined || !SERVICE_SLUG.test(serviceId)) {
+  if (serviceId === undefined || !isServiceSlug(serviceId)) {
     throw new SanityServiceError(
       "incomplete-document",
       "a service document has no stable service id",
@@ -217,7 +215,7 @@ export function projectPublicService(
     );
   }
   const slug = readString(document.slug);
-  if (slug === undefined || !SERVICE_SLUG.test(slug)) {
+  if (slug === undefined || !isServiceSlug(slug)) {
     throw new SanityServiceError(
       "incomplete-document",
       "a service document has no usable slug, so nothing can reference it",
@@ -272,7 +270,7 @@ export function projectPublicService(
       slug,
     );
   }
-  if (parentServiceId !== undefined && !SERVICE_SLUG.test(parentServiceId)) {
+  if (parentServiceId !== undefined && !isServiceSlug(parentServiceId)) {
     throw new SanityServiceError(
       "incomplete-document",
       "a service parent id has no usable shape",
@@ -344,11 +342,8 @@ function resolveRead(options: PublicServiceReadOptions): {
  *
  * Studio blocks a duplicate slug, but that rule does not bind an API import,
  * so this read checks again: two published documents claiming one slug would
- * otherwise silently hand a visitor two listing cards for one URL, while
- * `readPublicServiceBySlug` throws for the very same state. Refusing here
- * keeps the listing and detail reads agreeing on what "this slug" means,
- * rather than the listing publishing a reference the detail read cannot
- * resolve unambiguously.
+ * otherwise silently hand a visitor two listing cards for one URL, and a
+ * detail lookup by slug would pick one of them arbitrarily.
  */
 export async function readPublicServices(
   options: PublicServiceReadOptions,
@@ -387,34 +382,4 @@ export async function readPublicServices(
   }
 
   return services;
-}
-
-/**
- * One service by its slug, or `undefined` when this deployment publishes none
- * under it — the defined behavior an unknown or unpublished slug gets, rather
- * than an error.
- */
-export async function readPublicServiceBySlug(
-  slug: string,
-  options: PublicServiceReadOptions,
-): Promise<Service | undefined> {
-  const { client, config, languages } = resolveRead(options);
-
-  const result = await client.query({
-    query: `*[${PUBLIC_SERVICE_FILTER} && language == $language && slug == $slug][0...2]${PUBLIC_SERVICE_PROJECTION}`,
-    params: { slug, language: options.language },
-    tag: "service.detail",
-  });
-
-  const documents = readDocuments(result);
-  if (documents.length === 0) return undefined;
-  if (documents.length > 1) {
-    throw new SanityServiceError(
-      "ambiguous-slug",
-      "two published documents claim one service slug",
-      slug,
-    );
-  }
-
-  return projectPublicService(documents[0], { ...languages, config });
 }

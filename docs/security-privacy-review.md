@@ -440,9 +440,9 @@ under `src/app/api` today (`git ls-files 'src/app/api/**/route.ts'`) are:
 | `/api/revalidate` | POST | HMAC signature over the raw body (table above) |
 | `/api/gallery` | GET | Same-origin check; signed continuation cursor; public data, `no-store` |
 | `/api/article-gallery` | GET | Same-origin check; signed continuation cursor; public data |
-| `/api/keyword-gallery` | GET | Same-origin check; signed continuation cursor; public data |
+| `/api/keyword-gallery` | GET | Same-origin check; per-client read limit (AB#418); signed continuation cursor; public data |
 | `/api/search` | POST | Header same-origin check, bounded body; no application rate limit (ADR-0033); term not stored or logged |
-| `/api/keyword-suggest` | POST | Header same-origin check, bounded body; reads the cached keyword index |
+| `/api/keyword-suggest` | POST | Header same-origin check, per-client read limit (AB#418), bounded body; reads the cached keyword index |
 | `/api/poll-vote` | GET, POST | GET reads public results (strict query validation, read rate limit; the cookie-preparing form also needs an `x-poll-prepare` header and a same-origin `Sec-Fetch-Site`); POST uses the header check, a rate limit, a closed two-field body and a per-poll `HttpOnly` visitor cookie |
 | `/api/proof-selection` | POST | Off unless `PROOF_SELECTION=enabled`; header same-origin check, client rate limit, selection key from the link fragment |
 | `/api/proof-gallery/publish` | OPTIONS, POST | Off unless `PROOF_PUBLICATION=enabled`; exact Studio origin (CORS without credentials), editor token verified through project-member metadata |
@@ -1397,8 +1397,39 @@ The search page and continuation API share the early shape and signature check.
 A signature failure returns 404 before any Sanity read. An authenticated token still
 requires the canonical selection and latest change to check its scope, plus a current
 boundary and result window for a valid continuation. Those reads remain available on
-each valid request. Per-client limiting, malformed service slug validation and controls
-for other anonymous lookup misses remain open in AB#418.
+each valid request. The remaining anonymous reads are covered by the next section.
+
+### Per-client limits on uncached public reads — 2026-12-28 (AB#418)
+
+**Risk (Medium for the keyword gallery, Low for the rest):** anonymous requests can spend
+the Sanity request quota, and a throttled provider then fails the rest of the site's reads.
+No data is exposed.
+
+**Control:** one client may make 120 requests per 10 minutes on each surface below; the next
+one is answered 429 with `Retry-After`, before any source read
+(`src/lib/public-read-limit.ts`).
+
+| Surface | Where it is counted |
+| - | - |
+| Keyword gallery page, every spelling of its address | `src/proxy.ts`, because a page cannot answer 429 |
+| Keyword gallery continuation, `/api/keyword-gallery` | The route, after its envelope check |
+| Unlisted delivery and proof gallery pages, together | `src/proxy.ts`; a malformed handle is a 404 without a read, and the reminder stop page is never limited |
+| Keyword suggestions, `/api/keyword-suggest` | The route, before the body is read |
+
+Another site's background load of these pages or of the continuation endpoint (an image, a
+frame, a `fetch`) is answered 403 and not counted, so it cannot spend a visitor's allowance.
+Links followed from other sites work as before.
+
+Service pages need no limit. A malformed slug is a 404 without a service read, and any other
+slug is looked up in the cached catalogue, so unknown slugs create no cache misses of their own.
+The page's shared layout still reads its own cached content.
+
+**Residual, accepted:** the limit is per runtime instance and per address, so more instances or
+addresses multiply the allowance, and visitors behind one address share it. Past 10,000
+addresses in one window the instance drops its counts rather than grow without bound. The key trusts
+`X-Forwarded-For`, which holds on Vercel but not on a host that passes a client's own header
+through. The control for a distributed flood is the platform firewall (ADR-0004 §5). No firewall
+rule was inspected or configured, and the limit has not been checked on a hosted deployment.
 
 ### Shared email quota as an availability risk — 2026-12-26 (AB#419)
 

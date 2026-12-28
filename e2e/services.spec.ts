@@ -426,6 +426,12 @@ for (const localeRoute of localeRoutes.locales) {
     expect(response.status()).toBe(404);
     expect(new URL(response.url()).pathname).toBe(path);
   });
+
+  test(`a malformed service slug is a direct 404 in every spelling of the ${locale} listing`, async ({ request }) => {
+    for (const path of [`${listingPath}/bad_slug`, `${listingPath.toUpperCase()}/bad_slug`]) {
+      expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(404);
+    }
+  });
 }
 
 test.describe("nested service language navigation without JavaScript", () => {

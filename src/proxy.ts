@@ -19,7 +19,8 @@ import {
 } from "@/lib/legacy-redirects";
 import { LEGACY_REDIRECTS } from "@/lib/legacy-redirects-data";
 import { isLegacyGalleryNamespace, legacyGalleryHandleFromPath } from "@/lib/legacy-gallery-path";
-import { isProofGalleryNamespace, proofGalleryHandleFromPath } from "@/lib/proof-gallery-path";
+import { isProofGalleryNamespace, isProofReminderStopPath, proofGalleryHandleFromPath } from "@/lib/proof-gallery-path";
+import { createPublicReadLimit, isCrossSiteBackgroundLoad, rateLimitedHtml, RATE_LIMITED_HEADERS } from "@/lib/public-read-limit";
 import { createLegacyGalleryRedirectResolver, InvalidLegacyGalleryRedirectConfiguration } from "@/lib/legacy-gallery-redirects";
 import {
   REQUEST_HAS_CURSOR_HEADER,
@@ -34,6 +35,7 @@ import {
   isPrivateGalleryAdminInternalPath,
   isPrivateGalleryInternalPath,
   isPrivateRequestPath,
+  keywordSelectionLocale,
 } from "@/lib/request-path";
 
 /**
@@ -126,6 +128,27 @@ const RETAINED_GALLERY_REDIRECT_STATUS = 307;
 let warnedInvalidRetainedRedirects = false;
 
 const sanityImageScope = readSanityImageScope(process.env);
+
+/**
+ * Page requests that read the content store uncached on every call (AB#418). Counted here because
+ * a page cannot answer 429; each is a map lookup, so the O(1) budget above holds. Separate
+ * allowances, so browsing keywords never closes a client's own gallery.
+ */
+const keywordGalleryLimit = createPublicReadLimit();
+const unlistedGalleryLimit = createPublicReadLimit();
+
+/** The refusal for one counted page request, or `undefined` when it may go on. */
+function refuseUncachedRead(request: NextRequest, limit: typeof keywordGalleryLimit, locale: string): NextResponse | undefined {
+  if (isCrossSiteBackgroundLoad(request)) {
+    return new NextResponse(null, { status: 403, headers: { "cache-control": "no-store" } });
+  }
+  if (!limit.refuses(request)) return undefined;
+  const { html, language } = rateLimitedHtml(locale);
+  return new NextResponse(html, {
+    status: 429,
+    headers: { ...RATE_LIMITED_HEADERS, "content-type": "text/html; charset=utf-8", "content-language": language },
+  });
+}
 
 /**
  * Next.js's own error-page paths answer with the build's prerendered HTML,
@@ -228,6 +251,10 @@ export function proxy(request: NextRequest) {
       destination.pathname = pathname.slice(0, -1);
       return withReservedNamespaceHygieneHeaders(NextResponse.redirect(destination, 308));
     }
+    // The reminder stop page reads no gallery, and opting out must keep working.
+    const refusal = isProofReminderStopPath(pathname) ? undefined
+      : refuseUncachedRead(request, unlistedGalleryLimit, restrictedLocaleFromSearch(request.nextUrl.searchParams, routes));
+    if (refusal !== undefined) return withReservedNamespaceHygieneHeaders(refusal);
     requestHeaders.delete(REQUEST_PATH_HEADER);
     requestHeaders.delete(REQUEST_HAS_CURSOR_HEADER);
     requestHeaders.delete(REQUEST_HAS_SECTION_HEADER);
@@ -345,6 +372,11 @@ export function proxy(request: NextRequest) {
     requestHeaders.delete(REQUEST_HAS_SECTION_HEADER);
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
+
+  // Classified decoded, because the router matches the decoded spelling too.
+  const keywordLocale = keywordSelectionLocale(routes, decodedForClassification(pathname), request.nextUrl.searchParams);
+  const keywordRefusal = keywordLocale === undefined ? undefined : refuseUncachedRead(request, keywordGalleryLimit, keywordLocale);
+  if (keywordRefusal !== undefined) return keywordRefusal;
 
   if (isCarryableRequestPath(pathname)) {
     requestHeaders.set(REQUEST_PATH_HEADER, pathname);
