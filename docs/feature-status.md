@@ -2,6 +2,12 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Preview branch control, 2026-12-30 — AB#417: the live Preview variable group now has a Branch
+control check that admits only protected `main`, plus an Exclusive lock, so a branch that edits the
+pipeline YAML can no longer reach the group's credentials. On a synthetic group the check refused a
+work branch before its job started; on the live group a `main` run passed both checks and deployed
+Preview. See [provisioning step 10](deployment.md#provisioning-runbook).
+
 Per-client limits on uncached public reads, 2026-12-28 — AB#418 **Active**: keyword gallery pages
 and their continuation endpoint, unlisted gallery pages and keyword suggestions each allow one
 client 120 requests per 10 minutes and then answer 429 before any Sanity read. A malformed service

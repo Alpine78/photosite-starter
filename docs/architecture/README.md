@@ -117,10 +117,15 @@ commitments:
   the run summary only after both access protection *and* an unscoped `noindex` are
   proven — separately, because neither implies the other.
 
-The whole second stage is dashed because it has never run: the Vercel project exists,
-but its Preview protection, environment values, and deployment credentials are not
-finished. Production promotion is AB#18, and exercised rollback and handoff is AB#118.
-The runbook is [docs/deployment.md](../deployment.md).
+Between those conditions and the deploy stage, Azure evaluates two checks set on the Preview
+variable group (AB#417): Branch control admits only protected `main`, and the Exclusive lock
+admits one run at a time. They are configured in Azure rather than in the YAML, so a branch
+that edits the pipeline cannot remove them. A new clone adds them in
+[provisioning step 10](../deployment.md#provisioning-runbook).
+
+Only production promotion is dashed, because this pipeline does not perform it. It is AB#18,
+and exercised rollback and handoff is AB#118. The runbook is
+[docs/deployment.md](../deployment.md).
 
 ## Working on the diagrams
 

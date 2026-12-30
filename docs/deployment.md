@@ -344,14 +344,32 @@ authoritative for the exact clicks. What this project needs from it:
     settings are verified, enable Preview for a new group. Confirm the next
     approved `main` Preview run with `PREVIEW_DEPLOYMENT_ENABLED=true` accepts both checks.
 
-    Reference project status (2026-11-23): GitHub reports `main` protected and
-    Azure's pipeline-permissions read-back lists only deployment pipeline
-    definition `1` authorized for the Preview group. The checks read-back was
-    inconclusive: the 2026-11-23 request to
-    `_apis/pipelines/checks/configurations` for variable group `1` returned an
-    empty list after a prior HTTP 403. Verify the actual list in **Approvals and
-    checks** before changing it and record both probe results before applying the
-    rule to the deployment group.
+    After adding both checks to the live group, confirm three runs: a `main` run passes both
+    checks and deploys, and an ordinary pull-request run and a scheduled audit skip
+    `DeployPreview` without reaching the checks. Azure [evaluates checks only once the stage
+    conditions are satisfied](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/approvals?view=azure-devops).
+
+    If a check stops a `main` run, set `PREVIEW_DEPLOYMENT_ENABLED=false` and keep Branch
+    control in place while investigating. Remove the Exclusive lock only if it is the cause.
+    Before removing Branch control itself, revoke the group's secret credentials and remove
+    them from the group; otherwise only the YAML condition protects them.
+
+    Reference project status (2026-12-30): **both checks are live on the Preview group.** The
+    read-back shows Branch control with `refs/heads/main` as the only allowed branch,
+    protection required and unknown status refused, plus the Exclusive lock. Only deployment
+    pipeline definition `1` is authorized. The group had neither check before this rollout.
+
+    | Run | Group | Ref | Branch control | Group's Exclusive lock | Outcome |
+    | --- | --- | --- | --- | --- | --- |
+    | 1798 | probe | `refs/heads/main` | approved | approved | job succeeded |
+    | 1797 | probe | an unprotected work branch | rejected | canceled | job never started |
+    | 1800 | live | `refs/heads/main` | approved | approved | Preview deployed and verified |
+    | 1801 | live | `refs/heads/main`, scheduled audit | not evaluated | not evaluated | `DeployPreview` skipped |
+
+    All four runs used commit `45c90de`. Run 1801 failed in its own audit stage because of new
+    dependency advisories, which is unrelated to the checks. `main` is protected here by GitHub
+    rulesets only, and Azure reported it as protected. These runs do not cover a pull-request
+    ref or two overlapping runs that compete for the lock.
 
 11. **On Pro, keep Observability Plus disabled** and limit Owner, Member, and Developer
     seats to the people who need Runtime Logs; everyone else gets Pro Viewer. Both are
@@ -1238,9 +1256,11 @@ project's own default production domain (`<project>.vercel.app`) or that current
 resolves to a `target: "production"` deployment — a misconfigured value can never pull a
 production domain onto Preview.
 
-Concurrent `DeployPreview` runs are serialized by the stage's `lockBehavior: sequential`
-plus the Exclusive lock check on the variable group (provisioning step 10) — but that
-serializes *execution*, not commit order, which is why step 3's revision gate exists.
+Concurrent `DeployPreview` runs are serialized by the stage's `lockBehavior: sequential`,
+for which Azure [creates a lock on that stage](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/approvals?view=azure-devops#exclusive-lock).
+The Exclusive lock check on the variable group (provisioning step 10) adds a lock on the
+group itself. Both serialize *execution*, not commit order, which is why step 3's revision
+gate exists.
 
 **Residual behaviour, by design (AB#144).** The gate never initiates an assignment for a
 candidate already known to be superseded. The alias can nevertheless remain on an older
@@ -1859,7 +1879,7 @@ re-verifies access protection and `noindex` on the alias host itself (AB#136 / A
 see [The stable Preview integration alias](#the-stable-preview-integration-alias)); and
 only then publishes the URL to the run summary. A failed or unverified deployment never
 reaches the repoint step, so the alias keeps pointing at the last deployment that passed.
-The whole stage holds an exclusive lock, so two runs cannot repoint the alias at once.
+The whole stage holds its own exclusive lock, so two runs cannot repoint the alias at once.
 
 ## Verifying a release candidate
 

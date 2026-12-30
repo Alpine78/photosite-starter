@@ -5,7 +5,8 @@
 # YAML — that the deploy stage is *skipped* rather than failed while
 # provisioning is incomplete, and that a release candidate which fails
 # verification is *deleted* rather than merely reported. Both are ADR-0004 §3
-# commitments.
+# commitments. The Azure checks are drawn apart from the YAML conditions because
+# a branch can edit the YAML but not the checks (AB#417).
 #
 # Deliberately not shown: individual pipeline tasks, variable names, and the
 # provisioning runbook. Those are azure-pipelines.yml and docs/deployment.md;
@@ -43,24 +44,29 @@ gate: "All four, or skipped:\ngates green, not a PR,\nmain only, and\nPREVIEW_DE
   class: built
 }
 
-deploy: "Stage 2 — Preview release candidate\n(built and gated; has never run)" {
-  class: planned
+checks: "Azure checks on the\nvariable group — AB#417\nBranch control: protected main\nExclusive lock: one run at a time" {
+  shape: hexagon
+  class: built
+}
+
+deploy: "Stage 2 — Preview\nBuilds, deploys, verifies" {
+  class: built
   grid-columns: 1
 
-  settings: "Check the deployment\nvariables are present" {class: planned}
-  pull: "vercel pull\nPreview values only" {class: planned}
-  vbuild: "vercel build" {class: planned}
-  vdeploy: "vercel deploy --prebuilt" {class: planned}
-  identify: "npm run identify:preview\nURL to immutable ID;\nproves project and team" {class: planned}
-  verify-deployment: "npm run verify:preview\nProtection AND noindex,\nasserted separately" {class: planned}
+  settings: "Check the deployment\nvariables are present" {class: built}
+  pull: "vercel pull\nPreview values only" {class: built}
+  vbuild: "vercel build" {class: built}
+  vdeploy: "vercel deploy --prebuilt" {class: built}
+  identify: "npm run identify:preview\nURL to immutable ID;\nproves project and team" {class: built}
+  verify-deployment: "npm run verify:preview\nProtection AND noindex,\nasserted separately" {class: built}
 }
 
 published: "URL published to\nthe run summary" {
-  class: planned
+  class: built
 }
 
 removed: "Deployment deleted\nby immutable ID" {
-  class: planned
+  class: built
 }
 
 production: "Production promotion\nAB#18, with rollback\nand handoff in AB#118" {
@@ -72,7 +78,8 @@ dev -> verify: "Opens a pull request"
 verify.lint -> verify.test -> verify.diagrams -> verify.build -> verify.e2e
 
 verify -> gate
-gate -> deploy: "All four hold" {class: pending-flow}
-deploy -> published: Verified {class: pending-flow}
-deploy -> removed: "Failed or cancelled" {class: pending-flow}
+gate -> checks: "All four hold"
+checks -> deploy: "Approved"
+deploy -> published: Verified
+deploy -> removed: "URL or ID captured\nand deployment unverified"
 published -> production: "Planned" {class: pending-flow}
