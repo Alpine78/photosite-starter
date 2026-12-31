@@ -140,6 +140,35 @@ changed during this check. This procedure is defined but has not been verified
 as completed. Until receipt is evidenced, AC1's delivery requirement, AC2's
 maintainer-visibility requirement and AC4's notification step remain open.
 
+### 2026-12-31 minimatch, glob, js-yaml, ws and tar advisories (AB#160)
+
+The scheduled audit went red on 2026-12-30 (run 1801) for `minimatch` and `tar`. More advisories
+were published by the next morning, and `npm audit` then reported 26 affected package entries in
+the root tree and 13 in the Studio tree. The production-only root tree stayed at 0: every finding
+is in lint, deployment or Studio build tooling.
+
+| Package | Advisories | Reached through | Now |
+| --- | --- | --- | --- |
+| `minimatch` 11.x, with `@isaacs/nonrecursive-glob-match` | GHSA-p9q2-3w37-w9wr, GHSA-69rp-mmxg-f33g, GHSA-x3pc-7mcg-p4r2 (moderate); GHSA-49wm-jrhm-7jr8, GHSA-2mvf-44v5-7m6v (low) | typescript-eslint, Vercel CLI, `@oclif/core` in the Studio | 11.0.31 and 1.1.14 |
+| `glob` 14.0.9 | GHSA-ph72-6qx5-m2gq (moderate), GHSA-w4g8-mp59-hhc3 (low) | `@vercel/nft` in Vercel CLI | 15.0.20 |
+| `js-yaml` 4.3.2 and 3.15.2 | GHSA-2xrw-5p2q-h55j (high) | direct (CI structure tests), ESLint, Vercel CLI; `@vercel/frameworks` in the Studio | 4.3.3 and 3.15.3 |
+| `ws` 8.23.1 | GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525 (high) | `@module-federation/dts-plugin` in the Studio | 8.23.4 |
+| `tar` 8.1.9 | GHSA-q375-c72j-q2hj (low, Windows extraction) | direct (offline CMS recovery reader), Vercel CLI | 8.2.3 |
+
+- **Overrides retargeted.** An override applies only while its key matches a version that some
+  package requests. Two keys no longer did: `glob@13.0.6` is now `glob@14.0.7` for `@vercel/nft`,
+  and the Studio's `ws@8.21.3` is now `ws@8.23.1`. The root `minimatch@10.2.6` key matched nothing
+  and is removed.
+- **`glob` crosses a major version.** No patched 14.x exists. Its only consumer, `@vercel/nft`, is
+  part of the optional `@vercel/cli-support` package, which is not installed on Linux, macOS or
+  Windows.
+- **`tar` 8.2.3** also makes the parser refuse a user or group name over 256 characters in a global
+  PAX header. The recovery reader's tests pass unchanged.
+- Vercel CLI stays at 69.2.0 and Sanity at 7.1.0. No exception was added.
+
+Root and Studio `capture:audit` report `clean; gate=0`. Lint, all 9,217 unit tests, the production
+build, and the Studio type check, schema validation and build pass.
+
 ### 2026-12-27 Studio on Sanity 7.1 (AB#436)
 
 A planned major upgrade, not an advisory fix. `sanity` 6.18.0 → 7.1.0, with

@@ -2,6 +2,13 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Dependency audit, 2026-12-31 — AB#160 **Active**: new advisories against `minimatch` and
+`tar` turned the scheduled audit red on 2026-12-30, and others against `glob`, `js-yaml` and `ws`
+followed by the next morning. All are in development, deployment or Studio build tooling, and
+patched versions clear both trees with no exception. The maintainer's receipt of audit
+notifications is still unconfirmed. See
+[dependency security](dependency-security.md#2026-12-31-minimatch-glob-js-yaml-ws-and-tar-advisories-ab160).
+
 Preview branch control, 2026-12-30 — AB#417: the live Preview variable group now has a Branch
 control check that admits only protected `main`, plus an Exclusive lock, so a branch that edits the
 pipeline YAML can no longer reach the group's credentials. On a synthetic group the check refused a

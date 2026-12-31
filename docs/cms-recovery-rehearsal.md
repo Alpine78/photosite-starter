@@ -41,6 +41,8 @@ Unix ownership/mode support, the pinned Node major and enough disk for all asset
 Metadata/snapshot input is bounded to 256 MiB, each raw line to 4 MiB, raw documents
 and archive entries to 100,000, assets to 50,000, each asset to 8 GiB and aggregate
 asset/archive payload to 256 GiB. PAX metadata and decompression ratio are bounded.
+A user or group name over 256 characters in a *global* PAX header also refuses the archive
+(`tar` 8.2.3), with the same general `ARCHIVE_REJECTED` error as any other archive fault.
 Symlinks, hardlinks, devices, traversal, duplicate or unexpected members, mismatched
 sizes/hashes and missing coverage refuse the run. A plain export has one root,
 `data.ndjson`, `assets.json`, and `images`/`files`; the wrapped form has exactly the
@@ -63,9 +65,9 @@ A complete capture manifest, owner inventory, controlled provider restore and
 post-promotion rollback/handoff remain separate gates in
 [the rollback record](rollback-exercise-record.md).
 
-`tar@7.5.24` is explicitly declared as a development dependency because correct
-streaming TAR/PAX/gzip parsing is required for multi-gigabyte nested archives. It is
-also present transitively through Vercel CLI at this exact version; no application imports it.
+`tar@8.2.3` is explicitly declared as a development dependency because correct
+streaming TAR/PAX/gzip parsing is required for multi-gigabyte nested archives. An
+override gives Vercel CLI's packages the same version; no application code imports it.
 Only `Parser` is used, never `Unpack` or extraction. Asset member naming is checked
 against the pinned `@sanity/export` `AssetHandler.generateFilename` implementation.
 See [the real local exercise](audits/ab267-cms-recovery-rehearsal-2026-10-13.md).
