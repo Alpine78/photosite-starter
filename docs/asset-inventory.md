@@ -192,7 +192,7 @@ SVGs contain diagram geometry and an embedded font subset, not D2. MPL-2.0 is fi
 copyleft over D2's own source files, which this project neither modifies nor
 redistributes.
 
-`tar@8.1.9` (BlueOak-1.0.0, Isaac Z. Schlueter; 7.5.24 until 2026-12-15, AB#429) is explicitly declared for
+`tar@8.2.3` (BlueOak-1.0.0, Isaac Z. Schlueter; 7.5.24 until 2026-12-15, AB#429) is explicitly declared for
 AB#267's owner-run offline recovery parser. An override applies the same version to the copies
 Vercel's packages declare; `tar` 8 has no dependencies of its own, so 15 transitive
 packages left the lockfile. It handles streaming TAR/PAX/gzip without filesystem extraction.
@@ -267,7 +267,7 @@ covered by the licence distribution below.
 | `vitest` | 4.1.12 | MIT | Browser-free TypeScript test runner (CI gate) |
 | `@playwright/test` | 1.63.0 | Apache-2.0 | Public-journey tests run against a production build |
 | `tailwindcss`, `@tailwindcss/postcss` | 4.3.3 | MIT | Build-time CSS generation |
-| `js-yaml` | 4.3.2 | MIT | Read the Azure pipeline structure in the CI isolation test (AB#416). Already present in the locked ESLint tree. |
+| `js-yaml` | 4.3.3 | MIT | Read the Azure pipeline structure in the CI isolation test (AB#416). Already present in the locked ESLint tree. |
 
 The package counts below are an older audited snapshot and are not recomputed here.
 
