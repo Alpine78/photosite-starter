@@ -8,6 +8,10 @@ followed by the next morning. All are in development, deployment or Studio build
 patched versions clear both trees with no exception. The maintainer's receipt of audit
 notifications is still unconfirmed. See
 [dependency security](dependency-security.md#2026-12-31-minimatch-glob-js-yaml-ws-and-tar-advisories-ab160).
+Next.js 16.5.3, 2026-12-31 — AB#160 **Active**: `next` and `eslint-config-next` move from 16.4.6 for
+the eight advisories fixed in 16.5.2, which `npm audit` did not list. A source search found one whose
+conditions this project partly meets, the build-time Google Fonts download. See
+[dependency security](dependency-security.md#2026-12-31-nextjs-1653-for-the-december-security-release-ab160).
 
 Preview branch control, 2026-12-30 — AB#417: the live Preview variable group now has a Branch
 control check that admits only protected `main`, plus an Exclusive lock, so a branch that edits the

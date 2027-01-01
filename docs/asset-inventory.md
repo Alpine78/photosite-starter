@@ -41,6 +41,10 @@ license text in `licenses/Apache-2.0.txt`. It loads only on a production deploym
 sets `SITE_SPEED_INSIGHTS=vercel`. Counts were not recounted.
 **Amended:** 2026-11-04 — `exiftool-vendored` added as a development dependency for AB#391's
 owner-run import tooling; see the npm dependency section.
+**Amended:** 2026-12-31 — Next.js 16.5.3 (AB#160) adds the transitive production dependency
+`@next/safe-image-optimization` 0.0.5 and one platform binary (MIT; the binary package carries its
+own third-party notices). It is a server-side image optimizer that stays unused unless
+`experimental.imgOptSafeMode` is set, and it never reaches a browser. Counts were not recounted.
 **Re-verified 2026-09-13 (AB#43):** a fresh audit pass against the current dependency
 tree and `public/`/`src/app/` assets. Two new production dependencies since the original
 audit — `@sanity/webhook` (MIT, AB#83's webhook signature verification) and the `vercel`
