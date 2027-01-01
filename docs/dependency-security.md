@@ -140,6 +140,36 @@ changed during this check. This procedure is defined but has not been verified
 as completed. Until receipt is evidenced, AC1's delivery requirement, AC2's
 maintainer-visibility requirement and AC4's notification step remain open.
 
+### 2026-12-31 Next.js 16.5.3 for the December security release (AB#160)
+
+Next.js 16.5.2, published 2026-12-15, fixes eight advisories that affect 16.0.0 to 16.5.1. `npm audit`
+did not report any of them on 2026-12-31, because they were not yet in GitHub's global advisory
+database; the separate Next.js check in triage step 5 found them. `next` and `eslint-config-next`
+move from 16.4.6 to 16.5.3, the newest release.
+
+| Advisory | Needs | In this application (source search, no exploit attempted) |
+| --- | --- | --- |
+| [GHSA-4f2j-f7g9-g3gf](https://github.com/vercel/next.js/security/advisories/GHSA-4f2j-f7g9-g3gf) (high) | a Server Action that redirects through an internal route to an outside origin | no Server Actions |
+| [GHSA-rq6j-fh97-5944](https://github.com/vercel/next.js/security/advisories/GHSA-rq6j-fh97-5944) (high) | a custom `distDir` inside a public directory | `distDir` is not set |
+| [GHSA-88fg-wmqf-r2vf](https://github.com/vercel/next.js/security/advisories/GHSA-88fg-wmqf-r2vf) (high) | self-hosting and a streaming `GET` route handler without `HEAD` | hosted on Vercel; no endless stream found |
+| [GHSA-8887-pcm3-cj28](https://github.com/vercel/next.js/security/advisories/GHSA-8887-pcm3-cj28), [GHSA-7v27-pfr2-q832](https://github.com/vercel/next.js/security/advisories/GHSA-7v27-pfr2-q832) (high) | self-hosting and attacker-controlled image bytes at an allowed source | hosted on Vercel; only `/gallery/` and the project's own Sanity assets are allowed |
+| [GHSA-v7pf-f7p7-pj9g](https://github.com/vercel/next.js/security/advisories/GHSA-v7pf-f7p7-pj9g) (moderate) | a `<Link>` whose `href` an attacker can influence | none found |
+| [GHSA-v3w4-h9c5-whmh](https://github.com/vercel/next.js/security/advisories/GHSA-v3w4-h9c5-whmh) (moderate) | a proxy matcher with query conditions | the matcher has none |
+| [GHSA-ccxq-p9j9-rxm5](https://github.com/vercel/next.js/security/advisories/GHSA-ccxq-p9j9-rxm5) (moderate) | `next/font/google` with Turbopack, and an attacker who can intercept the build's font download | **used at build time** |
+
+A clone that hosts itself may meet the conditions of the three self-hosting advisories, so the
+update matters more there.
+
+- **New package.** Next.js now depends on `@next/safe-image-optimization` 0.0.5 (MIT), an
+  alternative image optimizer. It runs only with `experimental.imgOptSafeMode`, which is off by
+  default and not set here. `sharp` moves to 0.35.6 in range.
+- **Upgrade guide.** The only change listed for 16.5.0 is the removal of
+  `experimental.lockDistDir`, which this project does not set.
+
+Lint, all 9,217 unit tests, the production build and the full Playwright matrix (1,818 passed, 55
+skipped, none failed) pass on 16.5.3. A Preview deployment and a Production release on it have not
+run yet.
+
 ### 2026-12-31 minimatch, glob, js-yaml, ws and tar advisories (AB#160)
 
 The scheduled audit went red on 2026-12-30 (run 1801) for `minimatch` and `tar`. More advisories
