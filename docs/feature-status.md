@@ -2,31 +2,36 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Audit failure notification, 2027-01-02 — AB#160 **Active**: a deliberate failure started by a
+schedule reached the maintainer by e-mail, through a personal Azure subscription created that day.
+Run 1801 had failed on 2026-12-30 without telling anyone. Receipt of a GitHub Dependabot alert is
+still open. See [the check](dependency-security.md#remaining-live-check-notification-receipt).
+
 Dependency audit, 2026-12-31 — AB#160 **Active**: new advisories against `minimatch` and
 `tar` turned the scheduled audit red on 2026-12-30, and others against `glob`, `js-yaml` and `ws`
 followed by the next morning. All are in development, deployment or Studio build tooling, and
-patched versions clear both trees with no exception. The maintainer's receipt of audit
-notifications is still unconfirmed. See
+patched versions clear both trees with no exception. See
 [dependency security](dependency-security.md#2026-12-31-minimatch-glob-js-yaml-ws-and-tar-advisories-ab160).
 Next.js 16.5.3, 2026-12-31 — AB#160 **Active**: `next` and `eslint-config-next` move from 16.4.6 for
 the eight advisories fixed in 16.5.2, which `npm audit` did not list. A source search found one whose
-conditions this project partly meets, the build-time Google Fonts download. See
+conditions this project partly meets, the build-time Google Fonts download. Released to Production on
+2027-01-02. See
 [dependency security](dependency-security.md#2026-12-31-nextjs-1653-for-the-december-security-release-ab160).
 
-Preview branch control, 2026-12-30 — AB#417: the live Preview variable group now has a Branch
+Preview branch control, 2026-12-30 — AB#417 **Closed** (PR #715 merged 2026-12-31): the live Preview variable group now has a Branch
 control check that admits only protected `main`, plus an Exclusive lock, so a branch that edits the
 pipeline YAML can no longer reach the group's credentials. On a synthetic group the check refused a
 work branch before its job started; on the live group a `main` run passed both checks and deployed
 Preview. See [provisioning step 10](deployment.md#provisioning-runbook).
 
-Per-client limits on uncached public reads, 2026-12-28 — AB#418 **Active**: keyword gallery pages
+Per-client limits on uncached public reads, 2026-12-28 — AB#418 **Closed** (PR #714 merged 2026-12-28): keyword gallery pages
 and their continuation endpoint, unlisted gallery pages and keyword suggestions each allow one
 client 120 requests per 10 minutes and then answer 429 before any Sanity read. A malformed service
 slug is a 404 without a service read, and unknown slugs are looked up in the cached catalogue. The
 limit is per instance; the residual risk is recorded in
 [the security review](security-privacy-review.md#per-client-limits-on-uncached-public-reads--2026-12-28-ab418).
 
-Standalone Studio on Sanity 7.1, 2026-12-27 — AB#436 **Active**: the Studio moves from Sanity
+Standalone Studio on Sanity 7.1, 2026-12-27 — AB#436 **Closed** (PR #713 merged 2026-12-27): the Studio moves from Sanity
 6.18.0 to 7.1.0 with matching companion packages. No schema type or field changes: the extracted
 schema of all 73 project types and the validation results of 105 synthetic documents are identical
 in both versions. The hosted Studio stays on 6.18.0 until the owner deploys, and signed-in editing
@@ -34,19 +39,18 @@ and publishing on 7.1 have not been checked against the real project. See
 [the dated record](dependency-security.md#2026-12-27-studio-on-sanity-71-ab436) and
 [the upgrade notes](../studio/README.md#upgrading-sanity).
 
-Shared daily email ceiling, 2026-12-26 — AB#419 **Active**: contact and enquiry email together are
+Shared daily email ceiling, 2026-12-26 — AB#419 **Closed** (PR #712 merged 2026-12-27): contact and enquiry email together are
 limited to 60 sends per UTC day by a compare-and-set counter in one private Sanity document
 ([ADR-0042](adr/0042-shared-daily-email-ceiling.md)). Without its credential, or when Sanity does
-not answer, each instance has an allowance of 20 a day and logs `email.ceiling`. The owner still has
-to set `SANITY_EMAIL_CEILING_TOKEN` in Production and verify it
+not answer, each instance has an allowance of 20 a day and logs `email.ceiling`. The credential
+has been in Production since 2027-01-02, where one real contact message arrived and was counted
 ([steps](deployment.md#email-ceiling-credential-ab419)).
 
-Documentation-only pull requests skip the journeys, 2026-12-23 — AB#423 **Active**: a pull
+Documentation-only pull requests skip the journeys, 2026-12-23 — AB#423 (PR #711, measured in PR #718): a pull
 request whose every changed path is Markdown under `docs/` no longer runs the Playwright
 steps; anything else, including an undeterminable change, does. Playwright stops after 20
-failed tests in a pull request only. The before durations are in
-[deployment](deployment.md#what-the-pipeline-does). The after duration has to come from the
-first documentation-only pull request opened after this merges, so it is not recorded yet.
+failed tests in a pull request only. The Verify stage of such a pull request went from 1 081 s and
+1 178 s to 212 s ([deployment](deployment.md#what-the-pipeline-does)).
 
 Single-engine journey specs, 2026-12-23 — AB#424 **Closed** (PR #710 merged 2026-12-23): five Studio component specs and four
 wholly request-only specs, listed in `e2e/support/single-engine-specs.ts`, now run in
@@ -311,7 +315,7 @@ proof link. Both test environments were retired with existing Preview content
 preserved. Human Editor permission verification and Production activation remain
 open. See the [dated evidence](audits/client-gallery-studio-administrator-2026-12-04.md).
 
-Keyword-gallery early authentication, 2026-11-23 — AB#418 **Active**: the page and continuation endpoint validate the cursor signature before the vocabulary or gallery source reads. The existing scope, visibility and boundary checks still apply to signed cursors. Route regression tests cover success, refusal and no-read signature failure. The remaining controls followed on 2026-12-28 (top of this file).
+Keyword-gallery early authentication, 2026-11-23 — AB#418 **Closed**: the page and continuation endpoint validate the cursor signature before the vocabulary or gallery source reads. The existing scope, visibility and boundary checks still apply to signed cursors. Route regression tests cover success, refusal and no-read signature failure. The remaining controls followed on 2026-12-28 (top of this file).
 Self-hosted CI cutover, 2026-12-02 — AB#416 **Active**: Verify, Studio and the scheduled dependency audit target `photosite-pr-isolated` in the cutover PR. Azure probe [#1687](https://dev.azure.com/ilkkarytkonen/photosite-starter/_build/results?buildId=1687) passed on the Ubuntu 24.04 WSL agent. It verified the service identity, isolation of synthetic file and socket data, read-only DNS and a writable private workspace. Project queue 20 stays restricted. Browser dependencies, final pipeline authorization and full PR validation are the remaining gates.
 
 Reference staging dataset, 2026-11-28 — Vercel Preview and its Sanity webhook
@@ -328,7 +332,7 @@ Sanity adapter suite passed all ten tests, including the 400-placement gallery.
 The [deployment guide](deployment.md#reference-staging-dataset) and
 [Studio setup](sanity-setup.md#staging-authoring) record the configuration.
 
-Preview branch-control probe source, 2026-11-23 — AB#417 **Active**: a manual hosted pipeline can test the intended checks against one synthetic variable in a separate group. GitHub reports `main` protected, and Azure's permission read-back lists only pipeline definition `1` for the real group. The checks API read-back was inconclusive. Portal confirmation, hosted probe runs and live rule rollout remain open.
+Preview branch-control probe source, 2026-11-23 — AB#417 **Closed**: a manual hosted pipeline can test the intended checks against one synthetic variable in a separate group. GitHub reports `main` protected, and Azure's permission read-back lists only pipeline definition `1` for the real group. The checks API read-back was inconclusive. Portal confirmation, the hosted probe runs and the live rule followed on 2026-12-30 (top of this file).
 
 Self-hosted CI isolation, 2026-11-18 — AB#416 **Active**: the deployment guide records the isolated runner model and cutover checks. The service still uses the operator account; host and pool changes and live verification remain pending.
 

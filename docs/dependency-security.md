@@ -1,6 +1,6 @@
 # Dependency vulnerability monitoring (AB#160)
 
-The dependency inventories are the committed root and `studio/package-lock.json` files. The [2026-10-15 read-only evidence](audits/ab160-current-audit-evidence-2026-10-15.md) verifies current Dependabot feature settings and three recent scheduled executions; run #1009 passed its root audit and failed its Studio audit. Maintainer notification receipt remains open.
+The dependency inventories are the committed root and `studio/package-lock.json` files. The [2026-10-15 read-only evidence](audits/ab160-current-audit-evidence-2026-10-15.md) verifies current Dependabot feature settings and three recent scheduled executions; run #1009 passed its root audit and failed its Studio audit. E-mail receipt of a failed scheduled Azure run was verified on 2027-01-02; receipt of a GitHub Dependabot alert is [still open](#remaining-live-check-notification-receipt).
 
 The root inventory is `package-lock.json`. GitHub Dependabot
 alerts and security update pull requests remain enabled; the scheduled Azure
@@ -50,8 +50,7 @@ a dependency update automatically.
   A schedule configured in the pipeline UI takes precedence over YAML;
   remove that override if present. On 2026-10-02 the
   existing pipeline definition showed only CI and pull-request triggers, with no
-  UI schedule. The 2026-10-02 scheduled-run example is recorded below;
-  failure-notification delivery remains unverified.
+  UI schedule. The 2026-10-02 scheduled-run example is recorded below.
 
 ## Offline saved-audit summary (AB#204, AB#358)
 
@@ -115,7 +114,7 @@ not demonstrate receipt of either channel's notification or Production promotion
 | Reviewable security update | Dependabot [PR #229](https://github.com/Alpine78/photosite-starter/pull/229) updated `package.json` and `package-lock.json` from Next.js 16.3.3 to 16.3.6 for [GHSA-vcvr-r3jv-pc5j](https://github.com/vercel/next.js/security/advisories/GHSA-vcvr-r3jv-pc5j). Its merge event names the repository owner, with no auto-merge-enabled event and `auto_merge: null`. |
 | Existing PR gates | [PR CI #496](https://dev.azure.com/ilkkarytkonen/photosite-starter/_build/results?buildId=496) passed Verify for PR #229. The existing lint, unit-test, diagram, production-build and browser-journey gates were retained; audit and deployment were skipped on this PR run. |
 | Deployment follow-through | [Main CI #501](https://dev.azure.com/ilkkarytkonen/photosite-starter/_build/results?buildId=501) passed Verify and DeployPreview for PR #229's merged revision `06e0f081c8e2cc894e582ce945b1bd1b3f8e884e`. Deployment `dpl_BGXUzSdgcNgfXFLYegFiuSbLFmHm` passed identity checks, an unauthenticated 302 challenge to `vercel.com/sso-api`, and `X-Robots-Tag: noindex`; the stable Preview alias was repointed successfully. |
-| Maintainer notifications | Receipt is not yet confirmed for Dependabot alerts or failed scheduled audits. GitHub's available token lacks the `notifications` scope; Azure CLI could not discover the notification-subscriptions resource. Neither limitation proves that a subscription is absent or that delivery succeeded. |
+| Maintainer notifications | On 2026-10-02, receipt was not yet confirmed for Dependabot alerts or failed scheduled audits. GitHub's available token lacks the `notifications` scope; Azure CLI could not discover the notification-subscriptions resource. Neither limitation proves that a subscription is absent or that delivery succeeded. |
 
 Run #501 verifies its named revision only. The later [PR #230](https://github.com/Alpine78/photosite-starter/pull/230)
 merged as `5c3464f8348bd152650a94e0f27ade2a4e7bef43` and pins Next.js to
@@ -124,21 +123,33 @@ residual-advisory decision and exact-candidate Preview check remain separate.
 
 ### Remaining live check: notification receipt
 
+**Azure: verified on 2027-01-02. GitHub: open.**
+
+| Channel | Evidence |
+| --- | --- |
+| Azure, before | Scheduled audit run 1801 failed on 2026-12-30 and no e-mail arrived. A scheduled run is requested by the Azure service identity, so the default notification to the person who queued a run does not reach anyone. |
+| Azure, after | The maintainer created a personal subscription: **Build**, template **A build fails**, this project, `Status = Failed`, and no condition on who requested the run. Run 1812, a deliberate failure started by a schedule and requested by the service identity, produced an e-mail that the maintainer confirmed. Run 1811, the same failure queued by hand, also did, but proves less: the default notification covers such a run. |
+| GitHub | No e-mail arrived for the December alerts. GitHub sends an e-mail for a new alert only when its severity is high or critical. The maintainer's watch and delivery settings are not confirmed. |
+
+The two deliberate failures ran one failing step from a temporary branch, now deleted. Nothing
+was deployed and `main` did not change. To repeat the check, use a schedule rather than a manual
+run, and give the cron expression a single date. A subscription is personal and is not part of the
+repository: a clone, or a new maintainer, has to create its own.
+
 The accountable maintainer is the repository owner assigned to AB#160. Verify
 that maintainer's settings and receipts, not just the API token owner's settings.
 The maintainer still needs to check [GitHub security notifications](https://docs.github.com/en/subscriptions-and-notifications/how-tos/managing-security-notifications)
 (repository watch: **Security alerts** or **All Activity**, plus the account's
-delivery channel) and an [Azure failed-build subscription](https://learn.microsoft.com/en-us/azure/devops/organizations/notifications/manage-your-personal-notifications?view=azure-devops)
-for this pipeline. The Azure subscription must include scheduled runs, rather
-than only builds queued by the recipient. Verify receipt against an actual
-advisory or failed audit run; a configured subscription alone is insufficient.
+delivery channel). The [Azure failed-build subscription](https://learn.microsoft.com/en-us/azure/devops/organizations/notifications/manage-your-personal-notifications?view=azure-devops)
+must keep including scheduled runs, rather than only builds queued by the
+recipient. A configured subscription alone is insufficient evidence of receipt.
 A security-PR notice alone does not prove Dependabot alert delivery, and an
 update to an existing advisory does not necessarily generate a new notice.
 Record the channel, receipt date and advisory/run identifier on AB#160, without
-an email address or message contents. No notification was sent or subscription
-changed during this check. This procedure is defined but has not been verified
-as completed. Until receipt is evidenced, AC1's delivery requirement, AC2's
-maintainer-visibility requirement and AC4's notification step remain open.
+an email address or message contents. The Azure receipt covers AC2's
+maintainer-visibility requirement and AC4's notification step. AC1's delivery
+requirement stays open until a GitHub alert is received or the owner accepts the
+checked settings instead.
 
 ### 2026-12-31 Next.js 16.5.3 for the December security release (AB#160)
 
@@ -167,8 +178,8 @@ update matters more there.
   `experimental.lockDistDir`, which this project does not set.
 
 Lint, all 9,217 unit tests, the production build and the full Playwright matrix (1,818 passed, 55
-skipped, none failed) pass on 16.5.3. A Preview deployment and a Production release on it have not
-run yet.
+skipped, none failed) pass on 16.5.3. The merged revision `cbc6ab7` was deployed to Preview and
+verified by main run 1809, and released to Production on 2027-01-02 through the staged release gate.
 
 ### 2026-12-31 minimatch, glob, js-yaml, ws and tar advisories (AB#160)
 
@@ -478,8 +489,8 @@ not the CLI version pinned by the deployment pipeline.
 
 The nonzero audit result is a controlled check of advisory retrieval and
 failure behavior on that committed lockfile. The later scheduled run and
-security-update CI/Preview evidence are recorded above; maintainer notification
-delivery is still required to complete the end-to-end demonstration.
+security-update CI/Preview evidence are recorded above, as is the 2027-01-02 receipt
+of a failed scheduled run.
 
 ### Next.js advisory checked during this change
 

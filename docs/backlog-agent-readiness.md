@@ -58,7 +58,7 @@ actions, approvals or accounts; an agent can prepare evidence but cannot close t
 | Work item | State | Next step |
 | --- | --- | --- |
 | AB#415 — Root build on a root-only install | Active | **Main's release candidate has failed since PR #630.** Fix on `fix/415-root-build-studio-ui`; merge first, because AB#255's branch below adds a spec the fix also covers. |
-| AB#160 — Vulnerable dependencies | Active | Fixes on `chore/160-root-audit-november` and `chore/160-studio-audit-november`. Two tooling advisories (`zod` 3.22.4, `minimatch` 3.1.5) need an owner decision before the scheduled audit can go green. The `sprintf-js` acceptance expires 2026-11-19; the Studio audit no longer reports it. |
+| AB#160 — Vulnerable dependencies | Active | Updated 2027-01-02: the scheduled audit passes with no open finding, and a failed scheduled run reaches the owner by e-mail. Left: the owner confirms the GitHub alert settings, and decides whether they are enough or a real alert has to arrive first ([check](dependency-security.md#remaining-live-check-notification-receipt)). |
 | AB#377 — e2e flake root causes | Active | Contents-bar flake fixed on `fix/377-content-reading-layout-flake`. Open: the WebKit `article-reading-position` locale case (run 1398; needs a new trace) and the aborted `goBack` in the private-gallery spec (run 1445; that spec was removed under AB#313). |
 | AB#255 — Studio language select | Active | Fix on `fix/255-studio-locale-select`. |
 | AB#391 — Import metadata and no re-encoding | Active | Metadata tool on `feature/391-import-metadata-tool`, used by the rally writers; client web images keep all metadata by owner decision. The re-upload's plan and tool are on `feature/391-legacy-reupload`. Left: the owner's location review, a decision on deleting old assets, and the run ([guide](legacy-image-reupload.md)). |
@@ -83,7 +83,6 @@ account, live CMS approval or a dependency listed here.
 | Decision | Unlocks |
 | --- | --- |
 | Accept or change [ADR-0041](adr/0041-article-tag-archive-routes.md) | AB#25 |
-| Accept or date the two tooling advisories (AB#160) | A green scheduled audit |
 | Give slice A1 its clearance (AB#313) | The first deletion, then A2 and the rest; also ends run 1445's flake |
 | Decide how AB#125 treats poll blocks: its planner refuses them, while the story's acceptance asks to preserve body structure | AB#125, then AB#126 |
 | Supply the real sales use cases (AB#95) and run AB#45's interviews | AB#48, AB#49 and the remaining commerce discovery |

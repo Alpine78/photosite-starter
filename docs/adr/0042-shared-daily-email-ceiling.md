@@ -72,11 +72,11 @@ A firewall rule remains useful above this ceiling. It is not a substitute for it
   the poll token in [ADR-0018](0018-article-poll-voting-storage-and-dedup.md). The fixed
   document ID and mutation shape in the code are then the real boundary.
 - A deployment on another Resend plan keeps 60 until `EMAIL_DAILY_CEILING` is changed.
-- Until the owner sets the token in Production, only the degraded per-instance allowance
-  applies there.
+- A Production deployment without the token has only the degraded per-instance allowance.
 
 ## Action items
 
 - [x] Implement and test the ceiling (AB#419).
-- [ ] Owner: create the token, set it as a Sensitive Production variable, release, and
+- [x] Owner: create the token, set it as a Sensitive Production variable, release, and
       verify as described in [deployment](../deployment.md#email-ceiling-credential-ab419).
+      Done on 2027-01-02.
