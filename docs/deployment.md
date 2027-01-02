@@ -1448,7 +1448,8 @@ other changed path, a push to `main`, or a change that cannot be determined runs
 suite; the step's log states the decision. `src/app/globals.css` excludes `docs/` from
 Tailwind's class scan, so documentation text cannot change the stylesheet the journeys test. The status check still completes, because the
 pipeline itself always runs. Before the change such pull requests took 1 081 s and 1 178 s
-for the whole Verify stage (runs 1746 and 1769), of which the journeys were 843 s and 940 s.
+for the whole Verify stage (runs 1746 and 1769), of which the journeys were 843 s and 940 s. The
+first one after it took 212 s, with the journeys skipped and every other gate run (run 1813).
 In a pull request, Playwright also stops after 20 failed tests; `main` always runs to the end.
 
 After a failed Verify step, browser diagnostics are published only when the

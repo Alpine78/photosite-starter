@@ -46,12 +46,11 @@ not answer, each instance has an allowance of 20 a day and logs `email.ceiling`.
 has been in Production since 2027-01-02, where one real contact message arrived and was counted
 ([steps](deployment.md#email-ceiling-credential-ab419)).
 
-Documentation-only pull requests skip the journeys, 2026-12-23 — AB#423 **Active**: a pull
+Documentation-only pull requests skip the journeys, 2026-12-23 — AB#423 (PR #711, measured in PR #718): a pull
 request whose every changed path is Markdown under `docs/` no longer runs the Playwright
 steps; anything else, including an undeterminable change, does. Playwright stops after 20
-failed tests in a pull request only. The before durations are in
-[deployment](deployment.md#what-the-pipeline-does). The after duration has to come from the
-first documentation-only pull request opened after this merges, so it is not recorded yet.
+failed tests in a pull request only. The Verify stage of such a pull request went from 1 081 s and
+1 178 s to 212 s ([deployment](deployment.md#what-the-pipeline-does)).
 
 Single-engine journey specs, 2026-12-23 — AB#424 **Closed** (PR #710 merged 2026-12-23): five Studio component specs and four
 wholly request-only specs, listed in `e2e/support/single-engine-specs.ts`, now run in
