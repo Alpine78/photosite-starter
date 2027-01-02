@@ -599,8 +599,9 @@ Production; Preview uses the sink and needs nothing.
 2. Add it to the Vercel project as `SANITY_EMAIL_CEILING_TOKEN`: Production only, type
    Sensitive. Never add a `NEXT_PUBLIC_` copy.
 3. Release a new Production deployment; an existing one does not receive the variable.
-4. Read the counter with a token (for example in Studio's Vision tool):
-   `*[_id == "emailSendCeiling.contact"][0]{day, count}`. Before the first use it is `null`.
+4. Read the counter in `studio/`, signed in to the Sanity CLI and with the Studio settings naming
+   the Production dataset: `npx sanity documents get emailSendCeiling.contact`. The document does
+   not exist before the first send. This Studio has no Vision tool.
 5. Send one real contact message, confirm that it arrives, and read the counter again. It
    must show today's UTC date and a count that grew by at least one (or started at one).
    An unchanged count means the message used the per-instance fallback, even if no

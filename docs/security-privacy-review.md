@@ -1290,7 +1290,9 @@ repositories. So no notification email for this repository's alert #66 (opened
 2026-10-11) or for its Dependabot PRs has been seen. Whether that is a GitHub
 notification setting, a mail filter or another cause is unknown and is not inferred
 here. AB#160's notification-delivery acceptance therefore remains open and nothing
-here claims it met.
+here claims it met. *Update 2027-01-02:* e-mail for a failed scheduled Azure run is now
+verified; the GitHub part is
+[still open](dependency-security.md#remaining-live-check-notification-receipt).
 
 ### 2026-11-03 owner-accepted root tooling advisories (AB#160)
 
@@ -1441,9 +1443,9 @@ address, so one sender could exhaust the quota and stop delivery for everyone.
 shared across instances ([ADR-0042](adr/0042-shared-daily-email-ceiling.md)), covered by
 `email-send-ceiling.test.ts`. The counter stores a day and a number, no visitor data.
 
-**State:** implemented in source. In Production the shared control starts only when the
-owner sets `SANITY_EMAIL_CEILING_TOKEN` and releases; until then each instance has its own
-allowance of 20 a day.
+**State:** active in Production since 2027-01-02. One real contact message arrived and the shared
+counter recorded it. A deployment without `SANITY_EMAIL_CEILING_TOKEN` has only its own allowance of
+20 a day for each instance.
 
 **Residual:** a sender can still spend the day's 60 and block the form until midnight UTC.
 Proof notices and reminders are not bounded by it. The per-client key trusts
