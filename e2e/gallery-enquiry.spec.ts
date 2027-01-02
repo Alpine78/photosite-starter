@@ -74,6 +74,18 @@ async function fillAndSubmit(
   await submit.click();
 }
 
+/** Delivery replaces the form, and focus on the new heading announces it. */
+async function expectSentConfirmation(page: Page, contact = labels.contact): Promise<void> {
+  const main = page.getByRole("main");
+  const heading = main.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText(contact.sentTitle);
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(main.locator("form")).toHaveCount(0);
+  await expect(main).toContainText(SYNTHETIC.message);
+  await expect(main).toContainText(SYNTHETIC.email);
+}
+
 function outcome(page: Page) {
   return page.getByRole("main").getByRole("status");
 }
@@ -124,7 +136,27 @@ test("a visitor enquires about the photograph they are viewing", async ({
 
   await test.step("a valid submission is delivered", async () => {
     await fillAndSubmit(page);
-    await expect(outcome(page)).toContainText(labels.contact.successTitle);
+    await expectSentConfirmation(page);
+    await expect(page).toHaveTitle(new RegExp(labels.contact.sentTitle));
+    // Only the photograph's public identity stays in the address (ADR-0004 §5).
+    expect(new URL(page.url()).search).toBe(`?enquire=${SECOND_ITEM}`);
+  });
+
+  await test.step("another message starts from an empty form", async () => {
+    const main = page.getByRole("main");
+    await main.getByRole("button", { name: labels.contact.sentNewMessage }).click();
+    const heading = main.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText(labels.enquiry.pageTitle);
+    await expect(heading).toBeFocused();
+    await expect(page.locator('[name="message"]')).toHaveValue("");
+  });
+
+  await test.step("the confirmation leads back to the gallery", async () => {
+    await fillAndSubmit(page);
+    await expectSentConfirmation(page);
+    await page.getByRole("main").getByRole("link", { name: labels.enquiry.backToGallery }).click();
+    await expect(page).toHaveURL(new RegExp(`${GALLERY_PATH}$`));
+    await expect(page).not.toHaveTitle(new RegExp(labels.contact.sentTitle));
   });
 });
 
@@ -228,7 +260,7 @@ for (const [locale, prefix, namespace] of [["en-GB", "", DEFAULT_STORY_NAMESPACE
     const response = await sent;
     expect(response.status()).toBe(200);
     expect(response.request().postDataJSON()).toMatchObject({ kind: "curated", locale, contentId: "content-selected-work", itemId: FIRST_ITEM });
-    await expect(outcome(page)).toContainText(localized.contact.successTitle);
+    await expectSentConfirmation(page, localized.contact);
   });
 
   test(`a disabled gallery hides enquiries and refuses a crafted request (${locale})`, async ({ page, request }) => {

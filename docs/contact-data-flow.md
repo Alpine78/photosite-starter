@@ -74,6 +74,11 @@ The application stores nothing. There is no database, no queue, no file, and no
 cache holding form content at any point — the message exists in function memory
 for the length of one request and is gone when it returns.
 
+After delivery the contact page shows the visitor their own message, subject,
+preferred date and reply address in place of the form. That copy lives only in
+the open page's memory: it is not sent back by the endpoint, put in the URL or
+written to browser storage, and it goes when the page is reloaded or left.
+
 `SITE_DEPLOYMENT_STAGE` declares which environment a deployment is, and an
 undeclared stage counts as `production`. The sink adapter is refused there:
 reporting success while delivering nothing is silent data loss, and a document
@@ -244,7 +249,9 @@ or `source-error` (not), an unclassifiable defect as `internal`.
 
 **Nothing is stored.** No enquiry field, and no resolved fact, is written
 anywhere. The processing record for a delivered enquiry is the email in the
-owner's mailbox, subject to that mailbox's own retention.
+owner's mailbox, subject to that mailbox's own retention. As on the contact page,
+the visitor's own message and reply address, with the gallery's public title, stay
+visible after delivery in the open page's memory only.
 
 **How a visitor reaches it.** From the gallery lightbox: an "Enquire about this
 photograph" control links to the gallery's own URL with `?enquire=<itemId>`,

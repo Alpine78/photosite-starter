@@ -250,8 +250,8 @@ test("a curated enquiry puts only public identities on the wire and receives not
   });
 
   await test.step("the success is shown", async () => {
-    await expect(page.getByRole("main").getByRole("status")).toContainText(
-      labels.contact.successTitle,
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText(
+      labels.contact.sentTitle,
     );
   });
 

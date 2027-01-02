@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs, type BreadcrumbStep } from "@/components/breadcrumbs";
-import { EnquiryForm } from "@/components/enquiry-form";
+import { GalleryItemEnquiryContent } from "@/components/gallery-item-enquiry-content";
 import type { BuiltInLabels } from "@/lib/deployment-config";
 import { getStaticPageData } from "@/lib/static-pages";
 
@@ -49,29 +48,17 @@ export async function GalleryItemEnquiry({
     <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
       {breadcrumbs !== undefined && <Breadcrumbs label={labels.navigation.breadcrumb} steps={breadcrumbs} />}
 
-      <header className="mt-6 max-w-2xl">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {labels.enquiry.pageTitle}
-        </h1>
-        <Link
-          href={galleryPath}
-          className="mt-4 inline-block text-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          {labels.enquiry.backToGallery}
-        </Link>
-      </header>
-
-      <div className="mt-12">
-        <EnquiryForm
-          key={itemId}
-          locale={locale}
-          {...(contentId === undefined ? {} : { contentId })}
-          itemId={itemId}
-          galleryTitle={galleryTitle}
-          labels={labels}
-          privacyNotice={settings.contact.privacyNotice}
-        />
-      </div>
+      <GalleryItemEnquiryContent
+        key={itemId}
+        locale={locale}
+        {...(contentId === undefined ? {} : { contentId })}
+        itemId={itemId}
+        galleryTitle={galleryTitle}
+        galleryPath={galleryPath}
+        labels={labels}
+        privacyNotice={settings.contact.privacyNotice}
+        direct={{ email: settings.contact.email, phone: settings.contact.phone }}
+      />
     </main>
   );
 }

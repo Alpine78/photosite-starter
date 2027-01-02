@@ -51,7 +51,11 @@ for (const route of getDeploymentConfig().localeRoutes.locales) {
     const response = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/contact" && response.request().method() === "POST");
     await submit.click();
     expect((await response).ok()).toBe(true);
-    await expect(main.getByRole("status")).toContainText(labels.contact.successTitle);
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(labels.contact.sentTitle);
+    await expect(main).toContainText(service.name);
+    await main.getByRole("link", { name: labels.contact.sentBackToServices }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(labels.pages.services);
+    await expect(page).not.toHaveTitle(new RegExp(labels.contact.sentTitle));
   });
 
   test(`a catalog refresh retains the page's localized service names (${route.locale})`, async ({ page }) => {

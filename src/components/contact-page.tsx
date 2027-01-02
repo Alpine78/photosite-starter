@@ -4,9 +4,10 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { languageName } from "@/lib/language-fallback";
 import { buildStaticPagePath } from "@/lib/static-page-routes";
 import { getStaticPageData, getStaticPageVersions } from "@/lib/static-pages";
-import { ContactForm } from "@/components/contact-form";
+import { ContactPageContent } from "@/components/contact-page-content";
 import { MediaFigure } from "@/components/media-figure";
 import { resolveContactSubjectPrefill } from "@/lib/contact-details";
+import { buildServicePath } from "@/lib/locale-routes";
 import { getServices } from "@/lib/services";
 import { getBuiltInLabels, getDeploymentConfig } from "@/lib/deployment-config";
 import { getPageMetadata } from "@/lib/page-metadata";
@@ -53,20 +54,18 @@ export async function ContactPage({ searchParams, locale }: ContactPageProps) {
   const initialSubject = resolveContactSubjectPrefill(query.service, subjects);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-      <h1 className="text-4xl font-semibold leading-none tracking-tight sm:text-6xl">
-        {labels.pages.contact}
-      </h1>
-      <LanguageSwitch label={labels.contentTree.languages} links={languages} />
-      <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
-        <ContactForm
-          key={initialSubject}
-          labels={labels.contact}
-          privacyNotice={settings.contact.privacyNotice}
-          services={subjects}
-          initialSubject={initialSubject}
-        />
-
+    <ContactPageContent
+      key={initialSubject}
+      locale={locale}
+      title={labels.pages.contact}
+      labels={labels.contact}
+      privacyNotice={settings.contact.privacyNotice}
+      services={subjects}
+      initialSubject={initialSubject}
+      direct={{ email: settings.contact.email, phone: settings.contact.phone }}
+      servicesHref={services.length > 0 ? buildServicePath(getDeploymentConfig().localeRoutes, locale) : undefined}
+      languageSwitch={<LanguageSwitch label={labels.contentTree.languages} links={languages} />}
+      aside={
         <aside className="space-y-8 lg:self-start">
           {settings.contact.portrait && (
             <MediaFigure
@@ -107,7 +106,7 @@ export async function ContactPage({ searchParams, locale }: ContactPageProps) {
             </div>
           )}
         </aside>
-      </div>
-    </main>
+      }
+    />
   );
 }

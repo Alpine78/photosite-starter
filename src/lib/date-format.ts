@@ -11,6 +11,13 @@ export function formatDate(value: string | Date, locale: string): string {
   return new Intl.DateTimeFormat(locale, dateFormatOptions).format(date);
 }
 
+/** A calendar date (`YYYY-MM-DD`) in short numeric form, such as "12.6.2027" in Finnish. */
+export function formatCalendarDate(value: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric", month: "numeric", day: "numeric", timeZone: "UTC",
+  }).format(new Date(`${value}T00:00:00Z`));
+}
+
 /** An exact page cutoff, always UTC; the caller labels the timezone explicitly. */
 export function formatUtcDateTime(value: string | Date, locale: string): string {
   const date = typeof value === "string" ? new Date(value) : value;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, formatInstantInZone, formatUtcDateTime } from "@/lib/date-format";
+import { formatCalendarDate, formatDate, formatInstantInZone, formatUtcDateTime } from "@/lib/date-format";
 
 describe("formatDate", () => {
   it("uses the provided locale", () => {
@@ -37,6 +37,19 @@ describe("instants in the deployment time zone (AB#435)", () => {
         // The hour is the locale's own numeric form: no padding before ten.
         expect(formatInstantInZone("2100-01-02T03:04:05.123Z", "fi", "Europe/Helsinki")).toBe("2.1.2100 klo 5.04");
         expect(formatInstantInZone("2100-01-02T03:04:05.123Z", "en-GB", "Europe/Helsinki")).toBe("02/01/2100, 5:04");
+      }
+    } finally { if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous; }
+  });
+});
+
+describe("formatCalendarDate", () => {
+  it("keeps the calendar day whatever zone the browser is in", () => {
+    const previous = process.env.TZ;
+    try {
+      for (const zone of ["Pacific/Honolulu", "Pacific/Kiritimati"]) {
+        process.env.TZ = zone;
+        expect(formatCalendarDate("2027-06-12", "fi")).toBe("12.6.2027");
+        expect(formatCalendarDate("2027-06-12", "en-GB")).toBe("12/06/2027");
       }
     } finally { if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous; }
   });

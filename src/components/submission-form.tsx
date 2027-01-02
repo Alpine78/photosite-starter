@@ -14,6 +14,7 @@ import {
   parseContactMessage,
   type ContactFieldIssue,
   type ContactFieldName,
+  type ContactMessage,
 } from "@/lib/contact-message";
 import {
   CONTACT_CONTENT_TYPE,
@@ -27,6 +28,7 @@ import {
   parseContactDetails,
   type ContactDetailFieldName,
   type ContactDetailIssue,
+  type ContactDetails,
   type ContactSubjectOption,
 } from "@/lib/contact-details";
 
@@ -83,6 +85,19 @@ type SubmissionFormProps = {
   /** Only the contact route shows and submits these published service choices. */
   services?: readonly ContactSubjectOption[];
   initialSubject?: string;
+  /**
+   * Takes over from the form once the message is delivered, receiving what the
+   * visitor sent. The page replaces the form with its own confirmation, so an
+   * emptied form is never what answers a visitor wondering where the message
+   * went.
+   */
+  onDelivered: (sent: SentSubmission) => void;
+};
+
+/** A delivered submission as the visitor wrote it, held only in page memory. */
+export type SentSubmission = {
+  readonly message: ContactMessage;
+  readonly details?: ContactDetails;
 };
 
 type FormField = ContactFieldName | ContactDetailFieldName;
@@ -96,7 +111,6 @@ function emptyValues(subject = OTHER_CONTACT_SUBJECT): FormValues {
 type FormStatus =
   | { kind: "idle" }
   | { kind: "submitting" }
-  | { kind: "succeeded" }
   | {
       kind: "field-errors";
       issues: readonly FormIssue[];
@@ -152,6 +166,7 @@ export function SubmissionForm({
   unavailableMessage,
   services = [],
   initialSubject = OTHER_CONTACT_SUBJECT,
+  onDelivered,
 }: SubmissionFormProps) {
   const formId = useId();
   const [values, setValues] = useState<FormValues>(() => emptyValues(initialSubject));
@@ -184,7 +199,7 @@ export function SubmissionForm({
     if (status.kind === "field-errors" && status.focusSummary) {
       summaryRef.current?.focus();
     }
-    if (status.kind === "succeeded" || status.kind === "failed") {
+    if (status.kind === "failed") {
       outcomeRef.current?.focus();
     }
   }, [status]);
@@ -231,7 +246,7 @@ export function SubmissionForm({
           ? { kind: "field-errors", issues: remaining, focusSummary: false }
           : { kind: "idle" };
       }
-      if (current.kind === "succeeded" || current.kind === "failed") {
+      if (current.kind === "failed") {
         return { kind: "idle" };
       }
       return current;
@@ -321,10 +336,7 @@ export function SubmissionForm({
     };
 
     if (response.ok) {
-      setValues(emptyValues());
-      submissionIdRef.current = undefined;
-      submittedSnapshotRef.current = undefined;
-      setStatus({ kind: "succeeded" });
+      onDelivered({ message: validated.message, details: contactDetails });
       return;
     }
 
@@ -378,32 +390,19 @@ export function SubmissionForm({
 
   return (
     <div className="max-w-2xl">
-      {(status.kind === "succeeded" || status.kind === "failed") && (
+      {status.kind === "failed" && (
         <div
           ref={outcomeRef}
           tabIndex={-1}
           role="status"
-          className={`mb-8 rounded-md border p-4 ${
-            status.kind === "succeeded"
-              ? "border-border-control"
-              : "border-danger"
-          }`}
+          className="mb-8 rounded-md border border-danger p-4"
         >
-          {status.kind === "succeeded" ? (
-            <>
-              <p className="font-medium">{labels.successTitle}</p>
-              <p className="mt-1 text-muted">{labels.successBody}</p>
-            </>
-          ) : (
-            <>
-              <p>{status.message}</p>
-              {status.reference !== undefined && (
-                <p className="mt-1 text-sm text-muted">
-                  {labels.referenceLabel}:{" "}
-                  <code className="font-mono">{status.reference}</code>
-                </p>
-              )}
-            </>
+          <p>{status.message}</p>
+          {status.reference !== undefined && (
+            <p className="mt-1 text-sm text-muted">
+              {labels.referenceLabel}:{" "}
+              <code className="font-mono">{status.reference}</code>
+            </p>
           )}
         </div>
       )}
