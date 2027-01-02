@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { contactSinkFailureAddress } from "@/lib/contact-delivery-sink";
+import { formatCalendarDate } from "@/lib/date-format";
 import { getBuiltInLabels } from "@/lib/deployment-config";
 import { appUnderTestEnvironment } from "./support/harness-environment";
 import { expect, test } from "./support/fixtures";
@@ -68,6 +69,18 @@ function errorSummary(page: Page): Locator {
 
 function deliveryOutcome(page: Page): Locator {
   return page.getByRole("main").getByRole("status");
+}
+
+/**
+ * Delivery replaces the form with a confirmation under its own page heading,
+ * and focus on that heading is how the outcome is announced.
+ */
+async function expectSentConfirmation(page: Page): Promise<void> {
+  const heading = page.getByRole("main").getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText(labels.sentTitle);
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(page.getByRole("main").locator("form")).toHaveCount(0);
 }
 
 async function openContactForm(page: Page): Promise<void> {
@@ -220,9 +233,20 @@ test("a published service is prefilled and optional details survive submission",
   await expect(page.locator('[name="preferredDate"]')).toHaveAccessibleName(/\S/);
   await page.locator('[name="phone"]').fill("+358 40 1234567");
   await page.locator('[name="preferredDate"]').fill("2028-02-29");
+  const serviceName = await page.locator('[name="subject"] option:checked').innerText();
   await fillEnquiry(page, SYNTHETIC_ENQUIRY);
   await submitButton(page).click();
-  await expect(deliveryOutcome(page)).toContainText(labels.successTitle);
+  await expectSentConfirmation(page);
+
+  const main = page.getByRole("main");
+  await expect(main).toContainText(serviceName);
+  await expect(main).toContainText(
+    formatCalendarDate("2028-02-29", appUnderTestEnvironment.SITE_LOCALE),
+  );
+
+  // Another message starts from the service the page was opened for.
+  await main.getByRole("button", { name: labels.sentNewMessage }).click();
+  await expect(page.locator('[name="subject"]')).toHaveValue("portrait-sessions");
 });
 
 test("unknown service hints select Other without echoing query text", async ({ page }) => {
@@ -234,30 +258,49 @@ test("unknown service hints select Other without echoing query text", async ({ p
 test("a service unpublished after page load can be reselected without losing the message", async ({ page }) => {
   await page.goto("/contact?service=portrait-sessions", { waitUntil: "domcontentloaded" });
   await expect(submitButton(page)).toBeEnabled();
+  const subject = page.locator('[name="subject"]');
+  const portraitOption = subject.locator('option[value="portrait-sessions"]');
+  const serviceName = await portraitOption.innerText();
   await fillEnquiry(page, SYNTHETIC_ENQUIRY);
-  let intercepted = false;
+  let attempts = 0;
   await page.route("**/api/contact", async (route) => {
-    if (intercepted) return route.continue();
-    intercepted = true;
+    attempts += 1;
+    if (attempts !== 1 && attempts !== 3) return route.continue();
     await route.fulfill({
       status: 422,
       contentType: "application/json",
       body: JSON.stringify({
         issues: [{ field: "subject", code: "invalid-subject" }],
-        services: [{ serviceId: "events", name: "Events" }],
+        services: attempts === 1
+          ? [{ serviceId: "events", name: "Events" }]
+          : [{ serviceId: "portrait-sessions", name: "Owner catalog name" }],
       }),
     });
   });
   await submitButton(page).click();
-  const subject = page.locator('[name="subject"]');
   await expect(errorSummary(page)).toBeFocused();
   await expect(subject).toHaveValue("portrait-sessions");
-  await expect(subject.locator("option:checked")).toHaveText(`Portrait sessions (${labels.unavailableSubject})`);
+  await expect(subject.locator("option:checked")).toHaveText(`${serviceName} (${labels.unavailableSubject})`);
   await subject.selectOption("__other__");
   await expect(errorSummary(page)).toBeHidden();
   await expect(field(page, "message")).toHaveValue(SYNTHETIC_ENQUIRY.message);
   await submitButton(page).click();
-  await expect(deliveryOutcome(page)).toContainText(labels.successTitle);
+  await expectSentConfirmation(page);
+
+  // The next form must not bring the unpublished service back.
+  await page.getByRole("main").getByRole("button", { name: labels.sentNewMessage }).click();
+  await expect(subject).toHaveValue("__other__");
+  await expect(portraitOption).toHaveCount(0);
+
+  await subject.selectOption("events");
+  await fillEnquiry(page, SYNTHETIC_ENQUIRY);
+  await submitButton(page).click();
+  await expect(errorSummary(page)).toBeFocused();
+  await expect(portraitOption).toHaveText(serviceName);
+  await subject.selectOption("portrait-sessions");
+  await expect(field(page, "message")).toHaveValue(SYNTHETIC_ENQUIRY.message);
+  await submitButton(page).click();
+  await expectSentConfirmation(page);
 });
 
 test.describe("without JavaScript", () => {
@@ -313,19 +356,26 @@ test("a visitor can submit the contact form and is told it was sent", async ({
     await fillEnquiry(page, SYNTHETIC_ENQUIRY);
     await submitButton(page).click();
 
-    const outcome = deliveryOutcome(page);
-    await expect(outcome).toBeVisible();
-    await expect(outcome).toContainText(labels.successTitle);
+    await expectSentConfirmation(page);
+    await expect(page).toHaveTitle(new RegExp(labels.sentTitle));
 
-    // A sent message is cleared, so the next visitor to this tab does not
-    // resend it and a retained screenshot holds no submitted content.
-    await expect(field(page, "message")).toHaveValue("");
+    // What was sent stays readable, including the address a reply will go to.
+    const main = page.getByRole("main");
+    await expect(main).toContainText(SYNTHETIC_ENQUIRY.message);
+    await expect(main).toContainText(SYNTHETIC_ENQUIRY.email);
+    // None of it may reach the address bar (ADR-0004 §5).
+    expect(new URL(page.url()).search).toBe("");
+  });
 
-    // Once the visitor starts another enquiry, the previous message's outcome
-    // must not remain over the new form state.
-    await field(page, "name").fill(SYNTHETIC_ENQUIRY.name);
-    await expect(outcome).toBeHidden();
-    await field(page, "name").fill("");
+  await test.step("another message starts from an empty form", async () => {
+    const main = page.getByRole("main");
+    await main.getByRole("button", { name: labels.sentNewMessage }).click();
+    await expect(main.getByRole("heading", { level: 1 })).toBeFocused();
+    await expect(page).not.toHaveTitle(new RegExp(labels.sentTitle));
+    for (const name of ["name", "email", "message"] as const) {
+      await expect(field(page, name)).toHaveValue("");
+    }
+    await expect(main).not.toContainText(SYNTHETIC_ENQUIRY.message);
   });
 
   // The endpoint is the site's own. Delivery happens server-side, so the
@@ -387,7 +437,7 @@ test("an unusable address is reported against the field that caused it", async (
     await expect(email).toHaveAttribute("aria-invalid", "false");
 
     await submitButton(page).click();
-    await expect(deliveryOutcome(page)).toContainText(labels.successTitle);
+    await expectSentConfirmation(page);
   });
 
   // The address never reached the endpoint: the form and the endpoint run the
@@ -469,7 +519,7 @@ test("a delivery failure that may pass later is announced, referenced, and retri
     await expect(submitButton(page)).toHaveText(sendLabel);
 
     await submitButton(page).click();
-    await expect(outcome).toContainText(labels.successTitle);
+    await expectSentConfirmation(page);
     await expect
       .poll(() => attempts.map((attempt) => attempt.status))
       .toEqual([503, 503, 200]);

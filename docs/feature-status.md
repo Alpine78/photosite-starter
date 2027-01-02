@@ -2,6 +2,11 @@
 
 Older entries are also kept verbatim in [the October 2026 archive](feature-status-archive-2026-10.md); search both files.
 
+Contact and enquiry confirmation, 2027-01-02: a delivered contact message or gallery-item enquiry now
+replaces the form with a confirmation under its own page heading, which takes focus. It repeats what
+was sent, so an emptied form no longer suggests the message was lost, and "send a new message" keeps
+the service or photograph the page was opened for, unless that service has since been unpublished.
+
 Audit failure notification, 2027-01-02 — AB#160 **Active**: a deliberate failure started by a
 schedule reached the maintainer by e-mail, through a personal Azure subscription created that day.
 Run 1801 had failed on 2026-12-30 without telling anyone. Receipt of a GitHub Dependabot alert is

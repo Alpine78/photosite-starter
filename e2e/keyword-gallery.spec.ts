@@ -48,7 +48,8 @@ test.describe("asking about a photograph in a keyword gallery", () => {
     const body = (await posted).postDataJSON() as Record<string, unknown>;
     expect(body).toMatchObject({ kind: "dynamic", itemId: "coastal-landscape" });
     expect(body).not.toHaveProperty("contentId");
-    await expect(page.getByRole("main").getByRole("status")).toContainText(builtIn.contact.successTitle);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText(builtIn.contact.sentTitle);
+    await expect(page.getByRole("main").getByRole("link", { name: builtIn.enquiry.backToGallery })).toHaveAttribute("href", COAST);
   });
 
   test("a photograph that is not opted in has no control, and its form refuses", async ({ page }) => {

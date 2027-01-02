@@ -272,8 +272,18 @@ export type BuiltInLabels = {
     /** Replaces `submit` while a submission is in flight. */
     readonly submitting: string;
     readonly retry: string;
-    readonly successTitle: string;
-    readonly successBody: string;
+    /**
+     * The confirmation that replaces a delivered contact or enquiry form. `sentBody`
+     * contains `{name}` and `{email}`, replaced with what the visitor gave.
+     */
+    readonly sentTitle: string;
+    readonly sentBody: string;
+    readonly sentMessageTitle: string;
+    readonly sentDateLabel: string;
+    /** Precedes the site's direct phone number, or its email without one. */
+    readonly sentHelp: string;
+    readonly sentBackToServices: string;
+    readonly sentNewMessage: string;
     /** Heading of the summary that lists every field error at once. */
     readonly errorSummaryTitle: string;
     /** Marks a required field visually; assistive technology reads `required`. */
@@ -772,8 +782,13 @@ const englishLabels = {
     submit: "Send message",
     submitting: "Sending…",
     retry: "Try again",
-    successTitle: "Message sent",
-    successBody: "Thank you. We will reply to the address you gave.",
+    sentTitle: "Your message has been sent",
+    sentBody: "Thank you, {name}. You will get a reply at {email}.",
+    sentMessageTitle: "The message you sent",
+    sentDateLabel: "Preferred date",
+    sentHelp: "Is there a mistake in the email address, or is the matter urgent? Get in touch directly:",
+    sentBackToServices: "Back to services",
+    sentNewMessage: "Send a new message",
     errorSummaryTitle: "Please check the following",
     requiredMark: "*",
     errorRetryable: "The message could not be sent. Please try again in a moment.",
@@ -1115,8 +1130,13 @@ const finnishLabels = {
     submit: "Lähetä viesti",
     submitting: "Lähetetään…",
     retry: "Yritä uudelleen",
-    successTitle: "Viesti lähetetty",
-    successBody: "Kiitos. Vastaamme antamaasi sähköpostiosoitteeseen.",
+    sentTitle: "Viestisi on lähetetty",
+    sentBody: "Kiitos, {name}. Saat vastauksen osoitteeseen {email}.",
+    sentMessageTitle: "Lähettämäsi viesti",
+    sentDateLabel: "Toivottu päivämäärä",
+    sentHelp: "Onko sähköpostiosoitteessa virhe tai onko asia kiireellinen? Ota yhteyttä suoraan:",
+    sentBackToServices: "Takaisin palveluihin",
+    sentNewMessage: "Lähetä uusi viesti",
     errorSummaryTitle: "Tarkista seuraavat kohdat",
     requiredMark: "*",
     errorRetryable: "Viestin lähetys ei onnistunut. Yritä hetken kuluttua uudelleen.",

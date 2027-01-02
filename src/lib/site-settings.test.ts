@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildLocaleRouteConfig } from "@/lib/locale-routes";
 import { mockSiteMark, mockSiteMarkDark } from "@/lib/mock-media";
 import {
+  formatPageTitle,
   getServicesContactCallToAction,
   getSiteSettings,
   resolveBrandDescriptor,
@@ -201,6 +202,14 @@ describe("per-locale brand (AB#187)", () => {
   it("falls back to the default locale's brand for a language with none of its own", () => {
     expect(resolveSiteName(brand, "sv-FI")).toBe("Valokuvaaja Esimerkki");
     expect(resolveTitleTemplate(brand, "sv-FI")).toBe("%s | Valokuvaaja Esimerkki");
+  });
+
+  it("formats a complete title in the rendered locale, keeping both texts literal", () => {
+    expect(formatPageTitle(brand, "fi", "Yhteystiedot")).toBe("Yhteystiedot | Valokuvaaja Esimerkki");
+    const leading = {
+      defaultSeo: { ...brand.defaultSeo, titleTemplates: { en: "Contact Studio | %s" } },
+    };
+    expect(formatPageTitle(leading, "en-GB", "Sent $& now")).toBe("Contact Studio | Sent $& now");
   });
 });
 
