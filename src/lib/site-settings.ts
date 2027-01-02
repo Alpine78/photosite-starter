@@ -356,6 +356,18 @@ export function resolveTitleTemplate(
 }
 
 /**
+ * The complete <title> of a page in `locale`, for a title the browser sets
+ * itself after load. Routes leave the template to Next.js metadata instead.
+ */
+export function formatPageTitle(
+  settings: Pick<SiteSettings, "defaultSeo">,
+  locale: string,
+  title: string,
+): string {
+  return resolveTitleTemplate(settings, locale).replace("%s", () => title);
+}
+
+/**
  * Each caller may request a configured locale; callers without one use the
  * deployment default. Required editorial copy never falls back to another
  * language. The existing brand-name compatibility fallback is preserved.

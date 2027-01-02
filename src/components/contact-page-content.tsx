@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ContactForm } from "@/components/contact-form";
 import { SentConfirmation, useSentSubmission } from "@/components/sent-confirmation";
 import { OTHER_CONTACT_SUBJECT, type ContactSubjectOption } from "@/lib/contact-details";
@@ -11,6 +11,8 @@ import type { ContactPrivacyNotice } from "@/lib/site-settings";
 type Props = {
   locale: string;
   title: string;
+  /** The complete document title while the confirmation shows. */
+  sentPageTitle: string;
   labels: BuiltInLabels["contact"];
   privacyNotice: ContactPrivacyNotice;
   services: readonly ContactSubjectOption[];
@@ -26,6 +28,7 @@ type Props = {
 export function ContactPageContent({
   locale,
   title,
+  sentPageTitle,
   labels,
   privacyNotice,
   services,
@@ -35,7 +38,9 @@ export function ContactPageContent({
   languageSwitch,
   aside,
 }: Props) {
-  const { sent, headingRef, onDelivered, startNew } = useSentSubmission(title, labels.sentTitle);
+  const { sent, headingRef, onDelivered, startNew } = useSentSubmission(sentPageTitle);
+  // Outlives the form: a service reported unpublished stays out of the next one.
+  const [offeredServices, setOfferedServices] = useState(services);
 
   if (sent !== undefined) {
     const { details } = sent;
@@ -60,6 +65,8 @@ export function ContactPageContent({
           back={servicesHref === undefined ? undefined : { href: servicesHref, label: labels.sentBackToServices }}
           onNewMessage={startNew}
         />
+        {/* Also what keeps this page's language links in the site menu. */}
+        {languageSwitch}
       </main>
     );
   }
@@ -69,7 +76,7 @@ export function ContactPageContent({
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="text-4xl font-semibold leading-none tracking-tight outline-none sm:text-6xl"
+        className="text-4xl font-semibold leading-none tracking-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-6xl"
       >
         {title}
       </h1>
@@ -79,8 +86,16 @@ export function ContactPageContent({
           labels={labels}
           privacyNotice={privacyNotice}
           services={services}
-          initialSubject={initialSubject}
-          onDelivered={onDelivered}
+          initialSubjectOptions={offeredServices}
+          initialSubject={
+            offeredServices.some((service) => service.serviceId === initialSubject)
+              ? initialSubject
+              : OTHER_CONTACT_SUBJECT
+          }
+          onDelivered={(delivered, availableServices) => {
+            setOfferedServices(availableServices);
+            onDelivered(delivered);
+          }}
         />
         {aside}
       </div>

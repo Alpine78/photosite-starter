@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs, type BreadcrumbStep } from "@/components/breadcrumbs";
 import { GalleryItemEnquiryContent } from "@/components/gallery-item-enquiry-content";
 import type { BuiltInLabels } from "@/lib/deployment-config";
+import { formatPageTitle } from "@/lib/site-settings";
 import { getStaticPageData } from "@/lib/static-pages";
 
 /**
@@ -56,6 +57,7 @@ export async function GalleryItemEnquiry({
         galleryTitle={galleryTitle}
         galleryPath={galleryPath}
         labels={labels}
+        sentPageTitle={formatPageTitle(settings, locale, labels.contact.sentTitle)}
         privacyNotice={settings.contact.privacyNotice}
         direct={{ email: settings.contact.email, phone: settings.contact.phone }}
       />

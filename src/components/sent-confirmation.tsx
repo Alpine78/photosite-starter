@@ -19,8 +19,10 @@ const buttonClasses =
  * scrolls it into view, so the confirmation deliberately carries no live region
  * as well. What was sent stays in component memory only; it never enters the URL
  * or browser storage and is gone on leaving.
+ *
+ * `sentPageTitle` is the complete document title while the confirmation shows.
  */
-export function useSentSubmission(title: string, sentTitle: string) {
+export function useSentSubmission(sentPageTitle: string) {
   const [sent, setSent] = useState<SentSubmission>();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const changedRef = useRef(false);
@@ -31,15 +33,12 @@ export function useSentSubmission(title: string, sentTitle: string) {
     if (sent === undefined) return;
 
     const pageTitle = document.title;
-    const confirmedTitle = pageTitle.includes(title)
-      ? pageTitle.replace(title, () => sentTitle)
-      : sentTitle;
-    document.title = confirmedTitle;
+    document.title = sentPageTitle;
     return () => {
       // A navigation has already set its own title by now; leave that one.
-      if (document.title === confirmedTitle) document.title = pageTitle;
+      if (document.title === sentPageTitle) document.title = pageTitle;
     };
-  }, [sent, title, sentTitle]);
+  }, [sent, sentPageTitle]);
 
   function change(next: SentSubmission | undefined) {
     changedRef.current = true;
@@ -81,7 +80,7 @@ export function SentConfirmation({
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="text-4xl font-semibold leading-none tracking-tight outline-none sm:text-6xl"
+        className="text-4xl font-semibold leading-none tracking-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-6xl"
       >
         {labels.sentTitle}
       </h1>

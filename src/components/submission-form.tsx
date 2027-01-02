@@ -82,16 +82,22 @@ type SubmissionFormProps = {
    * no such response.
    */
   unavailableMessage?: string;
-  /** Only the contact route shows and submits these published service choices. */
+  /** The contact page's original localized service catalog, used for refreshes. */
   services?: readonly ContactSubjectOption[];
+  /** The available choices at mount, including any refresh from a previous form. */
+  initialSubjectOptions?: readonly ContactSubjectOption[];
   initialSubject?: string;
   /**
    * Takes over from the form once the message is delivered, receiving what the
    * visitor sent. The page replaces the form with its own confirmation, so an
    * emptied form is never what answers a visitor wondering where the message
-   * went.
+   * went. `availableServices` leaves out any choice the endpoint has reported
+   * as unpublished, so a following form does not offer it again.
    */
-  onDelivered: (sent: SentSubmission) => void;
+  onDelivered: (
+    sent: SentSubmission,
+    availableServices: readonly ContactSubjectOption[],
+  ) => void;
 };
 
 /** A delivered submission as the visitor wrote it, held only in page memory. */
@@ -165,12 +171,13 @@ export function SubmissionForm({
   notice,
   unavailableMessage,
   services = [],
+  initialSubjectOptions = services,
   initialSubject = OTHER_CONTACT_SUBJECT,
   onDelivered,
 }: SubmissionFormProps) {
   const formId = useId();
   const [values, setValues] = useState<FormValues>(() => emptyValues(initialSubject));
-  const [subjectOptions, setSubjectOptions] = useState(services);
+  const [subjectOptions, setSubjectOptions] = useState(initialSubjectOptions);
   const [honeypot, setHoneypot] = useState("");
   const [status, setStatus] = useState<FormStatus>({ kind: "idle" });
 
@@ -336,7 +343,7 @@ export function SubmissionForm({
     };
 
     if (response.ok) {
-      onDelivered({ message: validated.message, details: contactDetails });
+      onDelivered({ message: validated.message, details: contactDetails }, subjectOptions);
       return;
     }
 

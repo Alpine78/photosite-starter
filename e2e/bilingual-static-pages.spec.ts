@@ -58,6 +58,29 @@ for (const route of getDeploymentConfig().localeRoutes.locales) {
     await expect(page).not.toHaveTitle(new RegExp(labels.contact.sentTitle));
   });
 
+  test(`the sent confirmation still leads to the other language's contact page (${route.locale})`, async ({ page }) => {
+    const other = config.locales.find((entry) => entry.locale !== route.locale)!;
+    const otherPath = buildStaticPagePath(config, other.locale, "contact");
+    const message = "A synthetic message that stays behind.";
+    await page.goto(contactPath);
+    const main = page.getByRole("main");
+    const submit = main.getByRole("button", { name: labels.contact.submit, exact: true });
+    await expect(submit).toBeEnabled();
+    await main.locator('[name="name"]').fill("Synthetic Visitor");
+    await main.locator('[name="email"]').fill("visitor@example.test");
+    await main.locator('[name="message"]').fill(message);
+    await submit.click();
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(labels.contact.sentTitle);
+
+    await openHeaderNavigation(page);
+    const link = page.getByRole("banner").locator(`a[hreflang="${other.locale}"]:visible`);
+    await expect(link).toHaveAttribute("href", otherPath);
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`${otherPath}$`));
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(getBuiltInLabels(other.locale).pages.contact);
+    await expect(main).not.toContainText(message);
+  });
+
   test(`a catalog refresh retains the page's localized service names (${route.locale})`, async ({ page }) => {
     const service = (await getServices(route.locale))[0];
     await page.goto(`${contactPath}?service=${encodeURIComponent(service.serviceId)}`);

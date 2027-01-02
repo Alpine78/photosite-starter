@@ -16,20 +16,23 @@ export function ContactForm({
   labels,
   privacyNotice,
   services,
+  initialSubjectOptions,
   initialSubject,
   onDelivered,
 }: {
   labels: BuiltInLabels["contact"];
   privacyNotice: ContactPrivacyNotice;
   services: readonly ContactSubjectOption[];
+  initialSubjectOptions: readonly ContactSubjectOption[];
   initialSubject: string;
-  onDelivered: (sent: SentSubmission) => void;
+  onDelivered: (sent: SentSubmission, availableServices: readonly ContactSubjectOption[]) => void;
 }) {
   return (
     <SubmissionForm
       endpoint="/api/contact"
       context={{ kind: "contact" }}
       services={services}
+      initialSubjectOptions={initialSubjectOptions}
       initialSubject={initialSubject}
       onDelivered={onDelivered}
       labels={labels}

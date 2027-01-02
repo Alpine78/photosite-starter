@@ -233,12 +233,13 @@ test("a published service is prefilled and optional details survive submission",
   await expect(page.locator('[name="preferredDate"]')).toHaveAccessibleName(/\S/);
   await page.locator('[name="phone"]').fill("+358 40 1234567");
   await page.locator('[name="preferredDate"]').fill("2028-02-29");
+  const serviceName = await page.locator('[name="subject"] option:checked').innerText();
   await fillEnquiry(page, SYNTHETIC_ENQUIRY);
   await submitButton(page).click();
   await expectSentConfirmation(page);
 
   const main = page.getByRole("main");
-  await expect(main).toContainText("Portrait sessions");
+  await expect(main).toContainText(serviceName);
   await expect(main).toContainText(
     formatCalendarDate("2028-02-29", appUnderTestEnvironment.SITE_LOCALE),
   );
@@ -257,27 +258,46 @@ test("unknown service hints select Other without echoing query text", async ({ p
 test("a service unpublished after page load can be reselected without losing the message", async ({ page }) => {
   await page.goto("/contact?service=portrait-sessions", { waitUntil: "domcontentloaded" });
   await expect(submitButton(page)).toBeEnabled();
+  const subject = page.locator('[name="subject"]');
+  const portraitOption = subject.locator('option[value="portrait-sessions"]');
+  const serviceName = await portraitOption.innerText();
   await fillEnquiry(page, SYNTHETIC_ENQUIRY);
-  let intercepted = false;
+  let attempts = 0;
   await page.route("**/api/contact", async (route) => {
-    if (intercepted) return route.continue();
-    intercepted = true;
+    attempts += 1;
+    if (attempts !== 1 && attempts !== 3) return route.continue();
     await route.fulfill({
       status: 422,
       contentType: "application/json",
       body: JSON.stringify({
         issues: [{ field: "subject", code: "invalid-subject" }],
-        services: [{ serviceId: "events", name: "Events" }],
+        services: attempts === 1
+          ? [{ serviceId: "events", name: "Events" }]
+          : [{ serviceId: "portrait-sessions", name: "Owner catalog name" }],
       }),
     });
   });
   await submitButton(page).click();
-  const subject = page.locator('[name="subject"]');
   await expect(errorSummary(page)).toBeFocused();
   await expect(subject).toHaveValue("portrait-sessions");
-  await expect(subject.locator("option:checked")).toHaveText(`Portrait sessions (${labels.unavailableSubject})`);
+  await expect(subject.locator("option:checked")).toHaveText(`${serviceName} (${labels.unavailableSubject})`);
   await subject.selectOption("__other__");
   await expect(errorSummary(page)).toBeHidden();
+  await expect(field(page, "message")).toHaveValue(SYNTHETIC_ENQUIRY.message);
+  await submitButton(page).click();
+  await expectSentConfirmation(page);
+
+  // The next form must not bring the unpublished service back.
+  await page.getByRole("main").getByRole("button", { name: labels.sentNewMessage }).click();
+  await expect(subject).toHaveValue("__other__");
+  await expect(portraitOption).toHaveCount(0);
+
+  await subject.selectOption("events");
+  await fillEnquiry(page, SYNTHETIC_ENQUIRY);
+  await submitButton(page).click();
+  await expect(errorSummary(page)).toBeFocused();
+  await expect(portraitOption).toHaveText(serviceName);
+  await subject.selectOption("portrait-sessions");
   await expect(field(page, "message")).toHaveValue(SYNTHETIC_ENQUIRY.message);
   await submitButton(page).click();
   await expectSentConfirmation(page);

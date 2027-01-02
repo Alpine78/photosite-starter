@@ -11,6 +11,7 @@ import { buildServicePath } from "@/lib/locale-routes";
 import { getServices } from "@/lib/services";
 import { getBuiltInLabels, getDeploymentConfig } from "@/lib/deployment-config";
 import { getPageMetadata } from "@/lib/page-metadata";
+import { formatPageTitle } from "@/lib/site-settings";
 /**
  * Reuse the site's authored SEO description in this page's requested language.
  */
@@ -58,6 +59,7 @@ export async function ContactPage({ searchParams, locale }: ContactPageProps) {
       key={initialSubject}
       locale={locale}
       title={labels.pages.contact}
+      sentPageTitle={formatPageTitle(settings, locale, labels.contact.sentTitle)}
       labels={labels.contact}
       privacyNotice={settings.contact.privacyNotice}
       services={subjects}

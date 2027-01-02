@@ -14,6 +14,7 @@ export function GalleryItemEnquiryContent({
   galleryTitle,
   galleryPath,
   labels,
+  sentPageTitle,
   privacyNotice,
   direct,
 }: {
@@ -24,11 +25,12 @@ export function GalleryItemEnquiryContent({
   galleryTitle: string;
   galleryPath: string;
   labels: BuiltInLabels;
+  /** The complete document title while the confirmation shows. */
+  sentPageTitle: string;
   privacyNotice: ContactPrivacyNotice;
   direct: { readonly email: string; readonly phone?: string };
 }) {
-  const { sent, headingRef, onDelivered, startNew } =
-    useSentSubmission(labels.enquiry.pageTitle, labels.contact.sentTitle);
+  const { sent, headingRef, onDelivered, startNew } = useSentSubmission(sentPageTitle);
 
   if (sent !== undefined) {
     return (
@@ -52,7 +54,7 @@ export function GalleryItemEnquiryContent({
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="text-3xl font-semibold tracking-tight outline-none sm:text-4xl"
+          className="text-3xl font-semibold tracking-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-4xl"
         >
           {labels.enquiry.pageTitle}
         </h1>
